@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Render a module from the template's working tree (uncommitted changes
+# included) and test it: unit tests, the example workflow with the local
+# backend, and a parent project that uses the module as a git submodule,
+# with the check for uncommitted changes switched on.
+#
+# usage: tools/render-test.sh [output-folder]   (default _render)
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+out=$(realpath -m "${1:-_render}")
+copier=${COPIER:-copier>=9.4,<10}
+git_() { git -c user.name=ci -c user.email=ci@example.com -c protocol.file.allow=always "$@"; }
+
+rm -rf "$out"
+mkdir -p "$out"
+pixi exec --spec "$copier" copier copy --defaults --vcs-ref HEAD \
+  --data author_name="Test Author" --data author_email=test@example.com \
+  --data description="Test module" . "$out/demo-module"
+
+echo "== module"
+cd "$out/demo-module"
+git_ init -q -b main
+pixi install --all
+git_ add -A && git_ commit -qm "Create from template"
+pixi run test
+pixi run smoke
+test -z "$(git status --porcelain)" || { git status; echo "running made the module dirty" >&2; exit 1; }
+
+echo "== parent project with the module as a submodule"
+mkdir "$out/parent" && cd "$out/parent"
+git_ init -q -b main
+git_ submodule add -q ../demo-module modules/demo-module
+cp modules/demo-module/{workflow.py,_gwfmodule.py,.gitignore,.gwfconf.json} .
+cp -r modules/demo-module/tools .
+mkdir data && cp modules/demo-module/data/example.fa data/
+cat > analyses.yml <<'YAML'
+modules:
+  gc:
+    path: modules/demo-module
+    analyses:
+      - {name: genome, fasta: data/example.fa}
+  chained:
+    path: modules/demo-module
+    analyses:
+      - {name: from_gc, fasta: "@gc:summary/genome:summary"}
+YAML
+cat > pixi.toml <<'TOML'
+[workspace]
+name = "parent"
+channels = ["conda-forge", "gwforg"]
+platforms = ["linux-64", "osx-arm64"]
+[dependencies]
+python = "3.13.*"
+gwf = ">=2.1.1,<3"
+pyyaml = ">=6"
+TOML
+pixi install
+git_ add -A && git_ commit -qm "Parent project"
+pixi run bash tools/smoke-run.sh   # without GWF_ALLOW_DIRTY
+test -z "$(git status --porcelain)" || { git status; echo "running made the parent dirty" >&2; exit 1; }
+
+echo "== a copy of the project elsewhere reruns nothing"
+cp -a "$out/parent" "$out/parent-moved" && cd "$out/parent-moved"
+if pixi run gwf status -s shouldrun | grep -q .; then
+  pixi run gwf status; echo "the moved project wants to rerun targets" >&2; exit 1
+fi
+
+echo "== editing a module script reruns its step and what depends on it"
+echo "# edited" >> modules/demo-module/scripts/summarize.py
+rerun=$(GWF_ALLOW_DIRTY=1 pixi run gwf status -s shouldrun 2>/dev/null | grep -c . || true)
+[ "$rerun" -eq 3 ] || { GWF_ALLOW_DIRTY=1 pixi run gwf status; echo "expected 3 targets to rerun, got $rerun" >&2; exit 1; }
+if pixi run gwf status >/dev/null 2>&1; then
+  echo "the edited (dirty) module was not refused" >&2; exit 1
+fi
+
+echo "render-test: all checks passed"

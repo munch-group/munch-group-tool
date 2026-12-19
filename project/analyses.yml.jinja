@@ -1,0 +1,24 @@
+# Analyses run by the standalone workflow (`gwf run` in this folder).
+#
+# A parent project lists this module in its own analyses.yml in the same way,
+# with `path` pointing at the submodule (e.g. modules/[[ project_name ]]).
+# Paths are relative to the folder holding this file.
+
+# Slurm account for every target (leave empty to run locally)
+account:
+
+modules:
+  # The key ("[[ package_name ]]") prefixes every target name.
+  [[ package_name ]]:
+    path: .
+    output_dir: steps/[[ package_name ]]
+
+    # --- the module's own configuration (see SCHEMA in [[ package_name ]]_workflow.py) ---
+    window_size: 1000
+    analyses:
+      - name: example
+        fasta: data/example.fa
+      - name: example_coarse
+        fasta: data/example.fa
+        window_size: 2500
+        # resources: {gc: {memory: 4g, walltime: "01:00:00"}}

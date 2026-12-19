@@ -1,0 +1,193 @@
+"""
+Tests for the module's configuration and targets, and for _gwfmodule.
+
+They build the workflow in a temporary folder (nothing runs). Run them with
+`pixi run test`. Keep the tests of _gwfmodule as they are (they belong to the
+template) and change the rest to fit your analysis.
+"""
+
+import contextlib
+import importlib.util
+import sys
+import warnings
+from pathlib import Path
+
+import pytest
+import yaml
+from gwf import Workflow
+
+ROOT = Path(__file__).parent.parent.resolve()
+
+
+def _load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+ENTRY = _load(ROOT / "[[ package_name ]]_workflow.py", "_test_entry")
+gm = ENTRY.gm
+
+
+@pytest.fixture(autouse=True)
+def allow_dirty(monkeypatch):
+    # Tests run on working trees with uncommitted changes.
+    monkeypatch.setenv(gm.ALLOW_DIRTY_VAR, "1")
+
+
+def example_section():
+    config = yaml.safe_load((ROOT / "analyses.yml").read_text())
+    section = dict(config["modules"]["[[ package_name ]]"])
+    for key in ("path", "output_dir", "run_prefix"):
+        section.pop(key, None)
+    # paths in a temporary working dir: point them back at the repository
+    for analysis in section["analyses"]:
+        analysis["fasta"] = str(ROOT / analysis["fasta"])
+    return section
+
+
+def build(tmp_path, section=None, **kwargs):
+    gwf = Workflow(working_dir=str(tmp_path))
+    with _nowarn():
+        targets = ENTRY.build(gwf, section or example_section(),
+                              prefix="mod", output_dir="steps/mod", **kwargs)
+    return gwf, targets
+
+
+@contextlib.contextmanager
+def _nowarn():
+    # e.g. "tool environment not installed" in a fresh checkout
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        yield
+
+
+# -- this module ---------------------------------------------------------
+
+def test_example_config_is_valid():
+    gm.validate(example_section(), ENTRY.SCHEMA)
+
+
+def test_targets_are_prefixed_and_write_under_output_dir(tmp_path):
+    gwf, targets = build(tmp_path)
+    assert set(targets) == {"gc", "summary"}
+    for name, target in gwf.targets.items():
+        assert name.startswith("mod_")
+        for path in target.flattened_outputs():
+            assert (tmp_path / path).resolve().is_relative_to((tmp_path / "steps/mod").resolve())
+
+
+def test_specs_run_in_tool_env_and_are_stamped(tmp_path):
+    gwf, targets = build(tmp_path)
+    spec = targets["gc"][0].spec
+    assert "run --frozen" in spec and "-e tool" in spec
+    assert "pixi.lock sha256" in spec
+    assert "gc_content.py sha256" in spec
+
+
+def test_specs_do_not_depend_on_location(tmp_path):
+    # Specs must not contain the absolute path of the project, or gwf would
+    # rerun everything when the project is moved or cloned elsewhere.
+    gwf, targets = build(tmp_path, run_prefix=None)
+    for target in gwf.targets.values():
+        assert str(tmp_path) not in target.spec
+
+
+def test_window_size_default_and_override(tmp_path):
+    gwf, targets = build(tmp_path)
+    specs = [t.spec for t in targets["gc"]]
+    assert "--window-size 1000 " in specs[0]
+    assert "--window-size 2500 " in specs[1]
+
+
+def test_unknown_key_is_rejected(tmp_path):
+    section = example_section()
+    section["analyses"][0]["windowsize"] = 5
+    with pytest.raises(gm.ConfigError, match="unknown key 'windowsize'"):
+        build(tmp_path, section)
+
+
+def test_duplicate_analysis_names_are_rejected(tmp_path):
+    section = example_section()
+    section["analyses"][1]["name"] = section["analyses"][0]["name"]
+    with pytest.raises(gm.ConfigError, match="unique"):
+        build(tmp_path, section)
+
+
+def test_records_are_written(tmp_path):
+    build(tmp_path)
+    out = tmp_path / "steps/mod"
+    assert (out / "config.yml").exists()
+    assert (out / "provenance.json").exists()
+    history = (out / "provenance-history.jsonl").read_text().splitlines()
+    build(tmp_path)  # unchanged: no new history line
+    assert (out / "provenance-history.jsonl").read_text().splitlines() == history
+
+
+# -- _gwfmodule (template) -----------------------------------------------
+
+def test_validate_fills_defaults_and_reports_all_errors():
+    schema = {"type": "object", "required": ["a"],
+              "properties": {"a": {"type": "integer", "minimum": 1},
+                             "b": {"type": "string", "default": "x"}},
+              "additionalProperties": False}
+    assert gm.validate({"a": 2}, schema) == {"a": 2, "b": "x"}
+    with pytest.raises(gm.ConfigError) as e:
+        gm.validate({"a": 0, "c": 1}, schema)
+    assert "less than 1" in str(e.value) and "unknown key 'c'" in str(e.value)
+    with pytest.raises(gm.ConfigError, match="expected integer"):
+        gm.validate({"a": True}, schema)
+
+
+def test_write_if_changed(tmp_path):
+    p = tmp_path / "f.txt"
+    assert gm.write_if_changed(p, "a")
+    assert not gm.write_if_changed(p, "a")
+    assert gm.write_if_changed(p, "b")
+
+
+def test_stamp_changes_with_content(tmp_path):
+    gwf = Workflow(working_dir=str(tmp_path))
+    with _nowarn():
+        m = gm.Module(ROOT, gwf, {}, {"type": "object"}, prefix="x", output_dir="out")
+    f = tmp_path / "script.py"
+    f.write_text("print(1)")
+    before = m.stamp(f)
+    f.write_text("print(2)")
+    assert m.stamp(f) != before
+
+
+def test_dirty_repository_is_refused(tmp_path, monkeypatch):
+    monkeypatch.delenv(gm.ALLOW_DIRTY_VAR)
+    state = {"dirty": True, "changes": [" M file.py"]}
+    with pytest.raises(gm.DirtyRepositoryError):
+        gm._check_clean("Module x", state)
+    gm._check_clean("Module x", {"dirty": False, "changes": []})
+
+
+def test_target_name_is_valid():
+    assert gm.target_name("my-mod", "gc", "a b") == "my_mod_gc_a_b"
+    assert gm.target_name("1x") == "_1x"
+
+
+def test_workflow_from_yaml_with_references(tmp_path):
+    (tmp_path / "analyses.yml").write_text(yaml.safe_dump({
+        "modules": {
+            "first": {"path": str(ROOT), "analyses": [
+                {"name": "a", "fasta": str(ROOT / "data/example.fa")}]},
+            "second": {"path": str(ROOT), "output_dir": "steps/second",
+                       "analyses": [{"name": "b", "fasta": "@first:gc/a:windows"}]},
+        }}))
+    with _nowarn():
+        gwf, targets = gm.workflow_from_yaml(tmp_path / "analyses.yml")
+    windows = targets["first"]["gc"][0].outputs["windows"]
+    assert targets["second"]["gc"][0].inputs["fasta"] == windows
+    assert "first_gc_a" in gwf.targets and "second_summary_b" in gwf.targets
+
+
+def test_bad_reference_is_reported():
+    with pytest.raises(gm.ConfigError, match="no module"):
+        gm.resolve_refs("@nope:gc", {})
+    assert gm.resolve_refs("@@literal", {}) == "@literal"

@@ -1,0 +1,67 @@
+---
+title: Configuration
+---
+
+The workflow is configured in `analyses.yml`. The same file format serves a
+standalone run of this module and a parent project combining several modules:
+
+```yaml
+account: my-slurm-account        # optional: Slurm account for every target
+defaults: {walltime: "02:00:00"} # optional: gwf options for every target
+
+modules:
+  [[ package_name ]]:                 # key: prefixes every target name
+    path: .                      # the module's folder
+    output_dir: steps/[[ package_name ]]  # optional, default steps/<key>
+    # the module's own configuration:
+    window_size: 1000
+    analyses:
+      - name: example
+        fasta: data/example.fa
+```
+
+Paths are relative to the folder holding `analyses.yml`. The configuration is
+checked against `SCHEMA` in `[[ package_name ]]_workflow.py` when the workflow is
+defined: unknown keys, missing keys and wrong types are errors, and defaults
+are filled in. The configuration actually used is written to
+`<output_dir>/config.yml`.
+
+## The module's keys
+
+| Key | Default | Meaning |
+|:---|:---|:---|
+| `window_size` | 1000 | default window size in bases |
+| `resources` | | gwf options per step (`gc`, `summary`) for all analyses |
+| `analyses` | required | list of analyses, below |
+
+Each analysis:
+
+| Key | Default | Meaning |
+|:---|:---|:---|
+| `name` | required | label used in target names and output folders |
+| `fasta` | required | FASTA file |
+| `window_size` | module's | window size for this analysis |
+| `resources` | | gwf options per step for this analysis |
+
+## Resources
+
+Every step takes gwf options (`cores`, `memory`, `walltime`, `account`, ...),
+module-wide or per analysis; the analysis's own win:
+
+```yaml
+    resources:
+      gc: {cores: 4, memory: 8g, walltime: "04:00:00"}
+    analyses:
+      - name: big
+        fasta: data/big.fa
+        resources:
+          gc: {memory: 32g}
+```
+
+## Other keys of a module section
+
+| Key | Meaning |
+|:---|:---|
+| `path` | folder of the module |
+| `output_dir` | folder for all of the module's output, default `steps/<key>` |
+| `run_prefix` | replaces the command that runs tools in the module's pixi `tool` environment, e.g. `""` to use the programs on `PATH` (not reproducible) |

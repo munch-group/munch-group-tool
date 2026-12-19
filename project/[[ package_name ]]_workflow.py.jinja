@@ -1,0 +1,180 @@
+"""
+[[ project_name ]]: [[ description or "a gwf analysis module" ]]
+
+This file is the module's entry point. It defines `SCHEMA`, the
+configuration the module accepts, and `build()`, which adds the module's
+targets to a gwf Workflow. The standalone `workflow.py` and parent projects
+both call `build()` through `_gwfmodule.workflow_from_yaml`, with the
+module's section of an analyses.yml as `config`.
+
+The example analysis computes GC content in windows along the sequences of a
+FASTA file and summarizes it per sequence. Replace it with your own: the
+schema, the target templates and the scripts in scripts/.
+
+Rules for this file (see the template's README for why):
+
+- Import only the standard library, PyYAML and gwf here. This file runs in
+  the parent project's Python; the analysis software belongs in the `tool`
+  environment in pixi.toml and runs in the targets' specs via `m.run`.
+- Do no work at import time, and keep no global state.
+- Name targets with `m.target_name(step, analysis)` and write outputs only
+  under `m.path(...)`.
+- Give every AnonymousTarget `working_dir=m.workdir`. gwf's default, ".",
+  is the folder gwf was started from, not the workflow's folder.
+- Start every spec with `m.stamp(...)` of the scripts and configuration files
+  it reads, so targets rerun when they change.
+"""
+
+import importlib.util
+import sys
+import hashlib
+from collections import defaultdict
+from pathlib import Path
+
+from gwf import AnonymousTarget
+
+COMPONENT_DIR = Path(__file__).parent.resolve()
+
+
+def _helpers():
+    """This module's own copy of _gwfmodule.py, under a name unique to it."""
+    path = COMPONENT_DIR / "_gwfmodule.py"
+    name = "_gwfmodule_" + hashlib.sha256(str(path).encode()).hexdigest()[:12]
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        sys.modules[name] = module
+    return sys.modules[name]
+
+
+gm = _helpers()
+
+DEFAULT_PREFIX = "[[ package_name ]]"
+DEFAULT_OUTPUT_DIR = "steps/[[ package_name ]]"
+
+#: The module's configuration: one entry per analysis, plus module-wide
+#: settings. Every key has a description; defaults are filled in.
+SCHEMA = {
+    "type": "object",
+    "required": ["analyses"],
+    "additionalProperties": False,
+    "properties": {
+        "window_size": {
+            "type": "integer", "minimum": 1, "default": 1000,
+            "description": "default window size in bases for all analyses",
+        },
+        "resources": {
+            "type": "object", "additionalProperties": False,
+            "description": "gwf options per step for all analyses",
+            "properties": {"gc": gm.RESOURCES_SCHEMA,
+                           "summary": gm.RESOURCES_SCHEMA},
+        },
+        "analyses": {
+            "type": "array", "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": ["name", "fasta"],
+                "additionalProperties": False,
+                "properties": {
+                    "name": {
+                        "type": "string", "pattern": r"^[A-Za-z0-9_.-]+$",
+                        "description": "label used in target names and output folders",
+                    },
+                    "fasta": {
+                        "type": "string",
+                        "description": "FASTA file, relative to the workflow root",
+                    },
+                    "window_size": {
+                        "type": "integer", "minimum": 1,
+                        "description": "window size for this analysis",
+                    },
+                    "resources": {
+                        "type": "object", "additionalProperties": False,
+                        "description": "gwf options per step for this analysis",
+                        "properties": {"gc": gm.RESOURCES_SCHEMA,
+                                       "summary": gm.RESOURCES_SCHEMA},
+                    },
+                },
+            },
+        },
+    },
+}
+
+
+# ---------------------------------------------------------------------------
+# Target templates
+# ---------------------------------------------------------------------------
+
+def gc_windows(m, fasta, output, window_size, options):
+    """GC content in windows of `window_size` bases -> TSV."""
+    script = m.script("gc_content.py")
+    spec = f"""
+{m.stamp(script)}
+set -euo pipefail
+mkdir -p $(dirname {output})
+{m.run} python {script} --window-size {window_size} {fasta} {output}.tmp
+mv {output}.tmp {output}
+"""
+    return AnonymousTarget(inputs={"fasta": fasta}, outputs={"windows": output},
+                           options=options, spec=spec, working_dir=m.workdir)
+
+
+def summarize(m, windows, output, options):
+    """Per-sequence mean GC content from the window table -> TSV."""
+    script = m.script("summarize.py")
+    spec = f"""
+{m.stamp(script)}
+set -euo pipefail
+mkdir -p $(dirname {output})
+{m.run} python {script} {windows} {output}.tmp
+mv {output}.tmp {output}
+"""
+    return AnonymousTarget(inputs={"windows": windows}, outputs={"summary": output},
+                           options=options, spec=spec, working_dir=m.workdir)
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+
+def build(gwf, config, *, prefix=DEFAULT_PREFIX, output_dir=DEFAULT_OUTPUT_DIR,
+          run_prefix=None):
+    """
+    Add this module's targets to `gwf` and return them as
+    {step: [target, ...]}, for parents to depend on by name.
+
+    Steps and their outputs, per analysis:
+
+    - `gc`: `windows`, {output_dir}/{name}/gc/{name}.windows.tsv
+    - `summary`: `summary`, {output_dir}/{name}/summary/{name}.summary.tsv
+
+    `config` is the module's section of analyses.yml (see SCHEMA). Target
+    names start with `prefix`. `run_prefix` replaces the command prefix that
+    runs the tools in this module's pixi `tool` environment.
+    """
+    m = gm.Module(COMPONENT_DIR, gwf, config, SCHEMA, prefix=prefix,
+                  output_dir=output_dir, run_prefix=run_prefix)
+    targets = defaultdict(list)
+
+    for analysis in m.config["analyses"]:
+        name = analysis["name"]
+        window_size = analysis.get("window_size", m.config["window_size"])
+
+        gc = gwf.target_from_template(
+            m.target_name("gc", name),
+            gc_windows(m, analysis["fasta"],
+                       m.path(name, "gc", f"{name}.windows.tsv"), window_size,
+                       m.resources("gc", analysis, cores=1, memory="2g",
+                                   walltime="00:30:00")))
+        targets["gc"].append(gc)
+
+        summary = gwf.target_from_template(
+            m.target_name("summary", name),
+            summarize(m, gc.outputs["windows"],
+                      m.path(name, "summary", f"{name}.summary.tsv"),
+                      m.resources("summary", analysis, cores=1, memory="1g",
+                                  walltime="00:10:00")))
+        targets["summary"].append(summary)
+
+    return dict(targets)

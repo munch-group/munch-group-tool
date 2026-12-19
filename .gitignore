@@ -1,0 +1,10 @@
+# Template repository only; projects get project/.gitignore.
+.pixi/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.claude/settings.local.json
+
+# Projects rendered locally for testing (see README.md)
+/_render/

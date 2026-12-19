@@ -1,0 +1,56 @@
+# [[ project_name ]]
+
+[[ description or "A gwf analysis module." ]]
+
+A [gwf](https://gwf.app/) analysis module made from the
+[munch-group-tool](https://github.com/munch-group/munch-group-tool) template.
+It runs on its own and as a git submodule of a larger gwf project, and its
+results are reproducible from a commit: the environments are locked, specs
+are stamped so targets rerun when scripts or environments change, and every
+run records its provenance.
+
+📖 Documentation: [munch-group.github.io/[[ project_name ]]](https://munch-group.github.io/[[ project_name ]]/)
+
+## Run it on its own
+
+```bash
+pixi install --frozen
+pixi run install-envs                  # the tool environment jobs run in
+pixi run gwf config set backend slurm  # on a Slurm cluster
+pixi run gwf run
+```
+
+Edit `analyses.yml` to choose the analyses. Outputs land in
+`steps/[[ package_name ]]/`. `pixi run smoke` runs the whole workflow with the
+local backend.
+
+## Use it in a project
+
+```bash
+git submodule add https://github.com/munch-group/[[ project_name ]].git modules/[[ project_name ]]
+```
+
+and list it in the project's `analyses.yml`:
+
+```yaml
+modules:
+  [[ package_name ]]:
+    path: modules/[[ project_name ]]
+    analyses:
+      - name: example
+        fasta: data/example.fa
+```
+
+See [docs/submodule.qmd](docs/submodule.qmd) for the parent project's files
+and for references between modules.
+
+## Develop
+
+`[[ package_name ]]_workflow.py` (schema and targets), `scripts/`, `analyses.yml`,
+`pixi.toml` and `test/` are yours; `workflow.py`, `_gwfmodule.py` and
+`tools/` belong to the template. See [docs/developing.qmd](docs/developing.qmd).
+
+```bash
+pixi run test
+pixi run smoke
+```

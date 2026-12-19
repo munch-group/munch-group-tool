@@ -1,0 +1,21 @@
+---
+title: Output files
+---
+
+For each analysis `name`, under the module's `output_dir`:
+
+| Step | Output key | File |
+|:---|:---|:---|
+| `gc` | `windows` | `<name>/gc/<name>.windows.tsv`: GC content per window (`chrom`, `start`, `end`, `n_acgt`, `gc`) |
+| `summary` | `summary` | `<name>/summary/<name>.summary.tsv`: mean GC per sequence (`chrom`, `n_acgt`, `gc`) |
+
+The step and output key name a file in references from other modules, e.g.
+`@[[ package_name ]]:summary/<name>:summary` (see [Use as a submodule](submodule.qmd)).
+
+Records written every time the workflow is defined:
+
+| File | Content |
+|:---|:---|
+| `config.yml` | the configuration used, with defaults filled in |
+| `provenance.json` | the module's and project's commits and uncommitted changes, the sha256 of `pixi.lock` and of the configuration, gwf's version |
+| `provenance-history.jsonl` | a time-stamped line each time `provenance.json` changed |
