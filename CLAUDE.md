@@ -72,3 +72,15 @@ Notes from the review on 2026-12-19:
   packages went to a `notebook` environment (no-default-feature, with its
   own Python, because sgkit's bed-reader has no build for the template's
   Python 3.13).
+- recalling (new, from ../Primate-Recalling-main, the primate diversity
+  panel's GATK pipeline): made on 2026-12-20 (commit f0939ab, not yet on
+  GitHub). Lessons: gwf reruns a target whose output is missing, so a
+  module cannot delete large intermediates; recalling empties them keeping
+  their mtimes (`touch -r`) once used, and readers refuse empty files with
+  a message. Fan-out that the original decided from job outputs
+  (`os.path.isfile`) must be decided from configuration (sizes, committed
+  tables). Specs run under /bin/sh with `set -u`, so `$SLURM_JOB_ID` must be
+  guarded. Java (log4j) prints to stdout when the host name does not
+  resolve, as in a walls box: never pipe a Java tool's stdout as data; give
+  it /dev/fd/3 with `3>&1 1>&2`. A smoke run of many Java targets is slow
+  (52 targets, 20 minutes): give the smoke task a timeout.
