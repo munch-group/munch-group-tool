@@ -12,6 +12,26 @@ out=$(realpath -m "${1:-_render}")
 copier=${COPIER:-copier>=9.4,<10}
 git_() { git -c user.name=ci -c user.email=ci@example.com -c protocol.file.allow=always "$@"; }
 
+# gwf's local backend needs running workers even for `gwf status` (and gwf
+# picks it when there is no Slurm to guess, as in CI). Run gwf in the current
+# project with a worker pool on a free port, restoring .gwfconf.json after.
+gwf_local() {
+  local gwf conf port workers rc=0
+  gwf=$(pixi run python -c 'import os, sys; print(os.path.join(sys.prefix, "bin", "gwf"))')
+  conf=$(mktemp); cp .gwfconf.json "$conf"
+  port=$(pixi run python -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+  "$gwf" config set backend local >/dev/null
+  "$gwf" config set backend.local.port "$port" >/dev/null
+  "$gwf" config set backend.local.host 127.0.0.1 >/dev/null
+  "$gwf" workers -n 1 -p "$port" -h 127.0.0.1 >/dev/null 2>&1 &
+  workers=$!
+  sleep 3
+  "$gwf" "$@" || rc=$?
+  kill "$workers" 2>/dev/null || true; wait "$workers" 2>/dev/null || true
+  cp "$conf" .gwfconf.json; rm -f "$conf"
+  return $rc
+}
+
 rm -rf "$out"
 mkdir -p "$out"
 pixi exec --spec "$copier" copier copy --defaults --vcs-ref HEAD \
@@ -79,16 +99,16 @@ cp -a "$out/parent" "$out/parent-moved" && cd "$out/parent-moved"
 find . -name .pixi -type d -prune -exec rm -rf {} +
 pixi install --frozen
 pixi run python _gwfmodule.py install-envs
-shouldrun=$(pixi run gwf status -s shouldrun)   # fails the test if gwf fails
+shouldrun=$(gwf_local status -s shouldrun)   # fails the test if gwf fails
 if [ -n "$shouldrun" ]; then
-  pixi run gwf status; echo "the moved project wants to rerun targets" >&2; exit 1
+  gwf_local status; echo "the moved project wants to rerun targets" >&2; exit 1
 fi
 
 echo "== editing a module script reruns its step and what depends on it"
 echo "# edited" >> modules/demo-module/scripts/summarize.py
-rerun=$(GWF_ALLOW_DIRTY=1 pixi run gwf status -s shouldrun 2>/dev/null | grep -c . || true)
-[ "$rerun" -eq 3 ] || { GWF_ALLOW_DIRTY=1 pixi run gwf status; echo "expected 3 targets to rerun, got $rerun" >&2; exit 1; }
-if pixi run gwf status >/dev/null 2>&1; then
+rerun=$(GWF_ALLOW_DIRTY=1 gwf_local status -s shouldrun 2>/dev/null | grep -c . || true)
+[ "$rerun" -eq 3 ] || { GWF_ALLOW_DIRTY=1 gwf_local status; echo "expected 3 targets to rerun, got $rerun" >&2; exit 1; }
+if gwf_local status >/dev/null 2>&1; then
   echo "the edited (dirty) module was not refused" >&2; exit 1
 fi
 
