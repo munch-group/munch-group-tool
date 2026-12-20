@@ -40,12 +40,17 @@ Notes from the review on 2026-12-19:
   input files are missing, so committed analyses.yml must only use data in
   the repository; scripts imported at definition time need stdlib-only
   module-level imports.
-- relate1Kgenomes: module-level code reads config.yaml and builds the
-  workflow on import; templates read a global `config`; Relate runs from an
-  absolute path under /faststorage/project/xy-brain (package it for the
-  munch-group conda channel, or download it in a checked target); inputs are
-  plain-http URLs without checksums; analysis notebooks are mixed in with the
-  module. Needs restructuring, not just rendering.
+- relate1Kgenomes: done on 2026-12-20 as a new repository, relate
+  (../relate, commit 78a9d95; not on GitHub yet), holding only a generic
+  Relate module; relate1Kgenomes keeps its notebooks and results and its
+  1000 Genomes specifics (downloads, poplabels from the sequence indexes,
+  deCODE map), and can become a parent project. Lessons: software that is
+  not on conda gets an `install` target that unpacks the release archive
+  after a sha256 check, from a git-ignored downloads/ copy when present
+  (so the committed analyses.yml works without the file); release archives
+  made on macOS carry `._*` files, so unpack without them; Relate reads
+  the poplabels sex column as ploidy (1 = haploid); check what a tool's
+  scripts call (PrepareInputFiles.sh needs `file`).
 - rfmix (munch-group/rfmix): done on 2026-12-20, branch
   `template-migration` (commit 56326cf; worktree ../rfmix-template). It
   had no example data, so data/example/ holds a small msprime simulation
