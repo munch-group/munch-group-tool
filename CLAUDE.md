@@ -41,7 +41,7 @@ Notes from the review on 2026-12-19:
   the repository; scripts imported at definition time need stdlib-only
   module-level imports.
 - relate1Kgenomes: done on 2026-12-20 as a new repository, relate
-  (../relate, commit 78a9d95; not on GitHub yet), holding only a generic
+  (munch-group/relate, commit 78a9d95), holding only a generic
   Relate module; relate1Kgenomes keeps its notebooks and results and its
   1000 Genomes specifics (downloads, poplabels from the sequence indexes,
   deCODE map), and can become a parent project. Lessons: software that is
