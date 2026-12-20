@@ -1,7 +1,14 @@
 name: Tests
 
+[% if smoke_in_ci -%]
 # Unit tests, then the whole example workflow with gwf's local backend, in
 # the environments pixi.lock records.
+[%- else -%]
+# Unit tests, in the environments pixi.lock records. The example workflow
+# needs software or data CI cannot fetch, so it runs locally instead, in
+# `pixi run release-check` before a release (smoke_in_ci in
+# .copier-answers.yml).
+[%- endif %]
 
 on:
   push:
@@ -26,10 +33,11 @@ jobs:
         with:
           locked: true  # fail if pixi.lock is out of date with pixi.toml
           cache: true
-          environments: default tool
+          environments: [% if smoke_in_ci %]default tool[% else %]default[% endif %]
 
       - name: Unit tests
         run: pixi run test
-
+[% if smoke_in_ci %]
       - name: Run the example workflow
         run: pixi run smoke
+[% endif %]

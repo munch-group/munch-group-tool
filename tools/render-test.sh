@@ -7,6 +7,7 @@
 # usage: tools/render-test.sh [output-folder]   (default _render)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+template=$(pwd)
 out=$(realpath -m "${1:-_render}")
 copier=${COPIER:-copier>=9.4,<10}
 git_() { git -c user.name=ci -c user.email=ci@example.com -c protocol.file.allow=always "$@"; }
@@ -15,7 +16,7 @@ rm -rf "$out"
 mkdir -p "$out"
 pixi exec --spec "$copier" copier copy --defaults --vcs-ref HEAD \
   --data author_name="Test Author" --data author_email=test@example.com \
-  --data description="Test module" . "$out/demo-module"
+  --data description="Test module" "$template" "$out/demo-module"
 
 echo "== module"
 cd "$out/demo-module"
@@ -25,6 +26,18 @@ git_ add -A && git_ commit -qm "Create from template"
 pixi run test
 pixi run smoke
 test -z "$(git status --porcelain)" || { git status; echo "running made the module dirty" >&2; exit 1; }
+grep -q "pixi run smoke" .github/workflows/test.yml || { echo "CI does not run the smoke run" >&2; exit 1; }
+pixi run release-check
+
+echo "== a module with smoke_in_ci: false"
+pixi exec --spec "$copier" copier copy --defaults --vcs-ref HEAD \
+  --data author_name="Test Author" --data author_email=test@example.com \
+  --data smoke_in_ci=false "$template" "$out/no-smoke" >/dev/null
+grep -v "^#" "$out/no-smoke/.github/workflows/test.yml" | grep -q "pixi run smoke" \
+  && { echo "CI runs the smoke run despite smoke_in_ci: false" >&2; exit 1; }
+for f in "$out/no-smoke/.github/workflows/test.yml" "$out/demo-module/.github/workflows/test.yml"; do
+  pixi exec --spec pyyaml python -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$f"
+done
 
 echo "== parent project with the module as a submodule"
 mkdir "$out/parent" && cd "$out/parent"

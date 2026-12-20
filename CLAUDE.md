@@ -50,7 +50,10 @@ Notes from the review on 2026-12-19:
   (so the committed analyses.yml works without the file); release archives
   made on macOS carry `._*` files, so unpack without them; Relate reads
   the poplabels sex column as ploidy (1 = haploid); check what a tool's
-  scripts call (PrepareInputFiles.sh needs `file`).
+  scripts call (PrepareInputFiles.sh needs `file`). Relate's download
+  needs a licence box ticked, so curl cannot fetch it: the archive must be
+  in downloads/, the module answers `smoke_in_ci: false` (question added
+  for it) and its smoke run happens in `pixi run release-check`.
 - relate1Kgenomes as a parent of relate: done on 2026-12-20, branch
   `parent-project` (commit 7430455; worktree ../relate1Kgenomes-parent).
   A parent can be a module itself: its project-specific targets live in a

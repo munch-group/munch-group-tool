@@ -51,6 +51,14 @@ copyright_year:
   help: Year for the copyright notice in LICENSE
   default: "[[ '%Y' | strftime ]]"
 
+smoke_in_ci:
+  type: bool
+  help: >-
+    Run the example workflow in CI? Say no if it needs software or data CI
+    cannot fetch (a licence to accept, restricted data); then run it locally
+    with `pixi run release-check` before each release.
+  default: true
+
 _message_after_copy: |
   Created [[ project_name ]]. Next steps:
 
@@ -69,3 +77,5 @@ _message_after_update: |
   Updated from the template. Resolve any conflict markers, then:
 
     pixi install --all && pixi run test && pixi run smoke
+
+  Before tagging a release: pixi run release-check

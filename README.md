@@ -15,7 +15,12 @@ git submodules. A new module gets:
   targets rerun when they change, and not when the project moves), refusal to
   run with uncommitted changes, and a `provenance.json` per module use;
 - unit tests and a smoke run of the whole example workflow (local backend),
-  run by CI;
+  run by CI; a module whose example needs software or data CI cannot fetch
+  (a licence to accept, restricted data) answers `smoke_in_ci: false`, and
+  CI runs only its unit tests;
+- `pixi run release-check`, the checks to pass before tagging a module
+  release (clean tree, current lock file, unit tests and smoke run, in a
+  fresh clone);
 - a Quarto documentation site, published to GitHub Pages;
 - a weekly workflow that opens a pull request when the template has a new
   release.
@@ -92,7 +97,7 @@ git commit -am "Update from template"
   are rendered too (`[[ package_name ]]_workflow.py`).
 - Template variables use square brackets, `[[ project_name ]]` and
   `[% if ... %]`, because the project files use `{{ }}` themselves.
-- `_gwfmodule.py`, `workflow.py`, `tools/smoke-run.sh` and the CI workflows
+- `_gwfmodule.py`, `workflow.py`, `tools/` and the CI workflows
   are owned by the template: projects do not edit them, so updates to them
   merge without conflicts. Bump `HELPER_VERSION` in `_gwfmodule.py` when it
   changes, and keep it backward compatible within a major template version:
