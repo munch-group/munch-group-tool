@@ -29,20 +29,17 @@ Checked in the gwf source, December 2026:
 
 ## Moving the existing modules onto the template
 
-Not started. Notes from the review on 2026-12-19:
+Notes from the review on 2026-12-19:
 
-- itrails (munch-group/itrails): closest to the template already
-  (`itrails_workflow.py` factory, `COMPONENT_DIR`, isolated `itrails-tool`
-  env, `run_prefix`). To do: rename the factory to `build()` with `SCHEMA`
-  (keep `itrails_workflow()` as a wrapper for existing parents); the env
-  feature becomes `tool`; stop ignoring pixi.lock in .gitignore and commit
-  it; `--frozen` in the run prefix; stamp specs; `working_dir` on targets;
-  resources per step under `resources:`; replace the `Params` loader
-  (`yaml.Loader`) with the template's workflow.py; move the analysis keys
-  from `analyses.yml` under `modules: {itrails: ...}`. Its working tree has
-  uncommitted changes and untracked data (data/hcg.maf,
-  data/papio_anubis_ancestor_20.fa): ask Kasper what to keep. Windowing
-  reads the MAF at definition time; that stays.
+- itrails (munch-group/itrails): done on 2026-12-20, branch
+  `template-migration` (commit 573e91d; worktree ../itrails-template).
+  Kasper's uncommitted baboons analysis stayed in his checkout. Lessons:
+  a module whose example is slow needs a small smoke configuration
+  (`tools/smoke-run.sh <timeout> <config>`, added for it); don't stamp files
+  an upstream target may produce; gwf refuses to define a workflow whose
+  input files are missing, so committed analyses.yml must only use data in
+  the repository; scripts imported at definition time need stdlib-only
+  module-level imports.
 - relate1Kgenomes: module-level code reads config.yaml and builds the
   workflow on import; templates read a global `config`; Relate runs from an
   absolute path under /faststorage/project/xy-brain (package it for the
