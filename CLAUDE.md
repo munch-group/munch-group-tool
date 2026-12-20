@@ -51,6 +51,14 @@ Notes from the review on 2026-12-19:
   made on macOS carry `._*` files, so unpack without them; Relate reads
   the poplabels sex column as ploidy (1 = haploid); check what a tool's
   scripts call (PrepareInputFiles.sh needs `file`).
+- relate1Kgenomes as a parent of relate: done on 2026-12-20, branch
+  `parent-project` (commit 7430455; worktree ../relate1Kgenomes-parent).
+  A parent can be a module itself: its project-specific targets live in a
+  `<name>_workflow.py` at its root, listed with `path: .` (the root
+  workflow.py does not match `*_workflow.py`), with a `tool` environment in
+  the parent's pixi.toml. Modules taking per-chromosome `{chrom}` paths
+  connect by file paths rather than `@` references. Choosing the module's
+  `output_dir` and analysis name can keep a project's earlier result paths.
 - rfmix (munch-group/rfmix): done on 2026-12-20, branch
   `template-migration` (commit 56326cf; worktree ../rfmix-template). It
   had no example data, so data/example/ holds a small msprime simulation
