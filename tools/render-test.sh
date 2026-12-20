@@ -48,6 +48,7 @@ pixi run smoke
 test -z "$(git status --porcelain)" || { git status; echo "running made the module dirty" >&2; exit 1; }
 grep -q "pixi run smoke" .github/workflows/test.yml || { echo "CI does not run the smoke run" >&2; exit 1; }
 pixi run release-check
+bash tools/release.sh --help | grep -q "usage: tools/release.sh"
 
 echo "== a module with smoke_in_ci: false"
 pixi exec --spec "$copier" copier copy --defaults --vcs-ref HEAD \

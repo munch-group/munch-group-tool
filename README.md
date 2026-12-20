@@ -18,9 +18,10 @@ git submodules. A new module gets:
   run by CI; a module whose example needs software or data CI cannot fetch
   (a licence to accept, restricted data) answers `smoke_in_ci: false`, and
   CI runs only its unit tests;
-- `pixi run release-check`, the checks to pass before tagging a module
-  release (clean tree, current lock file, unit tests and smoke run, in a
-  fresh clone);
+- `pixi run release <major|minor|patch>`, which releases a module version
+  (a GitHub release and tag; the version lives only in the tags) after
+  `pixi run release-check`: clean tree, current lock file, unit tests and
+  smoke run, in a fresh clone;
 - a Quarto documentation site, published to GitHub Pages;
 - a weekly workflow that opens a pull request when the template has a new
   release.
