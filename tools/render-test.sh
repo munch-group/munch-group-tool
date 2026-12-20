@@ -74,7 +74,13 @@ test -z "$(git status --porcelain)" || { git status; echo "running made the pare
 
 echo "== a copy of the project elsewhere reruns nothing"
 cp -a "$out/parent" "$out/parent-moved" && cd "$out/parent-moved"
-if pixi run gwf status -s shouldrun | grep -q .; then
+# pixi environments cannot move (newer pixi refuses them): recreate them, as
+# anyone who moves or copies a project does.
+find . -name .pixi -type d -prune -exec rm -rf {} +
+pixi install --frozen
+pixi run python _gwfmodule.py install-envs
+shouldrun=$(pixi run gwf status -s shouldrun)   # fails the test if gwf fails
+if [ -n "$shouldrun" ]; then
   pixi run gwf status; echo "the moved project wants to rerun targets" >&2; exit 1
 fi
 
