@@ -123,12 +123,18 @@ depend on it.
 
 ## Releasing the template
 
-Merge to `main` and push it. Once "Template CI" has passed on it:
+Merge to `main`, push it, and in your checkout of `main`:
 
 ```bash
 tools/release.sh minor --dry-run
 tools/release.sh minor      # or major, patch, an exact version; --pre for an rc
 ```
+
+It needs no network: it tags the commit locally and prints one `gh`
+command, which you run anywhere you are logged in to GitHub. That command
+checks that Template CI passed on the commit and creates the GitHub release
+(and with it the tag). Releasing a module works the same way
+(`pixi run release minor` in the module; it runs `release-check` first).
 
 Use a major version when modules need manual work beyond resolving
 conflicts (say what in the release notes).

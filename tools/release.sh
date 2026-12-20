@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
-# Release a new version of the template: create a GitHub release, and with it
-# the version tag, at the tip of main on GitHub.
+# Release a new version of the template. Modules update to these versions,
+# which live only in the git tags (vX.Y.Z), through their weekly
+# template-update pull requests.
 #
-# usage: tools/release.sh <major|minor|patch|X.Y.Z> [--pre] [--dry-run] [--skip-ci-check]
+# usage: tools/release.sh <major|minor|patch|X.Y.Z> [--pre] [--dry-run]
 #
 #   major, minor, patch  bump the latest release (v1.2.3 -> v2.0.0, v1.3.0, v1.2.4)
 #   X.Y.Z or X.Y.ZrcN    release exactly this version
 #   --pre                make it a release candidate (v1.3.0rc1, then rc2, ...).
-#                        Projects do not get release candidates unless asked:
+#                        Modules do not get release candidates unless asked:
 #                        copier update --vcs-ref v1.3.0rc1
-#   --dry-run            run the checks and show what would be released
-#   --skip-ci-check      release even if Template CI has not passed on the commit
+#   --dry-run            run the checks and show the command, without tagging
 #
-# Checks first that main is clean and pushed, and that Template CI passed on
-# it. Use a major version for changes that need manual work in projects.
+# Runs where the repository is checked out and needs no network or login:
+# it checks that main is clean, tags the commit locally, and prints one gh
+# command. Run that anywhere you are logged in to GitHub (it does not touch
+# this folder): it checks that Template CI passed on the commit, which must
+# be pushed, and creates the GitHub release and with it the tag. Use a major
+# version for changes that need manual work in modules. The latest release
+# is read from the local tags, which this script keeps in step.
 set -euo pipefail
 
 usage() {  # print the comment block at the top of this file, and stop
@@ -26,12 +31,11 @@ die() {
   exit 1
 }
 
-kind="" pre=false dry_run=false check_ci=true
+kind="" pre=false dry_run=false
 for arg in "$@"; do
   case $arg in
     --pre) pre=true ;;
     --dry-run) dry_run=true ;;
-    --skip-ci-check) check_ci=false ;;
     -h|--help) usage ;;
     -*) die "unknown option $arg" ;;
     *) [ -z "$kind" ] || die "give one version or bump kind"; kind=$arg ;;
@@ -44,12 +48,13 @@ cd "$(git rev-parse --show-toplevel)"
 [ "$(git branch --show-current)" = main ] || die "not on main"
 [ -z "$(git status --porcelain)" ] || die "the working tree is not clean"
 
-git fetch --quiet --tags origin main
-sha=$(git rev-parse HEAD)
-[ "$sha" = "$(git rev-parse origin/main)" ] ||
-  die "main and origin/main differ: push (or pull) first"
+# owner/name of the GitHub repository, from the origin URL
+url=$(git remote get-url origin)
+repo=$(echo "$url" | sed -E 's#^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)##; s#\.git$##')
+[[ "$repo" =~ ^[^/]+/[^/]+$ ]] || die "origin ($url) is not a GitHub repository"
+name=${repo#*/}
 
-# The latest final release, from tags of the form vX.Y.Z.
+# The latest final release, from local tags of the form vX.Y.Z.
 latest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' |
          sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 || true)
 latest=${latest:-0.0.0}
@@ -73,22 +78,30 @@ fi
 tag="v$version"
 git rev-parse -q --verify "refs/tags/$tag" >/dev/null && die "$tag exists already"
 
-if $check_ci; then
-  ci=$(gh run list --workflow template-ci.yml --commit "$sha" --limit 1 \
-         --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' || true)
-  [ "$ci" = "completed success" ] ||
-    die "Template CI has not passed on $(git rev-parse --short HEAD) (${ci:-no run}); wait for it, or use --skip-ci-check"
-fi
+sha=$(git rev-parse HEAD)
+short=$(git rev-parse --short HEAD)
+echo "Latest release: v$latest"
+echo "New release:    $tag of $repo at $(git log -1 --format='%h %s')"
 
 if [[ "$version" == *rc* ]]; then flag=--prerelease; else flag=--latest; fi
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || git remote get-url origin)
-echo "Latest release: v$latest"
-echo "New release:    $tag on $repo at $(git log -1 --format='%h %s')"
+ci="gh run list --repo $repo --workflow template-ci.yml --commit $sha --json conclusion -q '.[0].conclusion'"
+create="gh release create $tag --repo $repo --target $sha --title $tag --generate-notes $flag"
+command="[ \"\$($ci)\" = success ] && $create || echo \"not released: Template CI has not passed on $short (or it is not pushed)\""
+
 if $dry_run; then
-  echo "(dry run) gh release create $tag --target $sha --title $tag --generate-notes $flag"
+  echo "(dry run) would tag $short as $tag here and print this command:"
+  echo
+  echo "  $command"
   exit 0
 fi
-read -r -p "Create release $tag? [y/N] " answer
-[ "$answer" = y ] || [ "$answer" = Y ] || die "cancelled"
-gh release create "$tag" --target "$sha" --title "$tag" --generate-notes "$flag"
-echo "Released $tag. Projects pick it up at their next weekly template update."
+git tag "$tag" "$sha"
+cat <<EOF
+Tagged $short as $tag here. Push main if you have not, then release it on
+GitHub with this command, run anywhere you are logged in with gh:
+
+  $command
+
+Modules get it with their next weekly template update.
+
+If you do not release it after all, remove the local tag: git tag -d $tag
+EOF
