@@ -191,3 +191,17 @@ def test_bad_reference_is_reported():
     with pytest.raises(gm.ConfigError, match="no module"):
         gm.resolve_refs("@nope:gc", {})
     assert gm.resolve_refs("@@literal", {}) == "@literal"
+
+
+def test_workflow_from_yaml_with_root(tmp_path):
+    # e.g. a smoke-run configuration in a subfolder (GWF_ANALYSES), whose
+    # paths are relative to the workflow folder
+    (tmp_path / "smoke").mkdir()
+    (tmp_path / "smoke/analyses.yml").write_text(yaml.safe_dump({
+        "modules": {"m": {"path": str(ROOT), "output_dir": "steps/m",
+                          "analyses": [{"name": "a", "fasta": "data/example.fa"}]}}}))
+    with _nowarn():
+        gwf, targets = gm.workflow_from_yaml(tmp_path / "smoke/analyses.yml",
+                                             root=tmp_path)
+    assert gwf.working_dir == str(tmp_path)
+    assert (tmp_path / "steps/m/provenance.json").exists()

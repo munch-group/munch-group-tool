@@ -38,6 +38,10 @@ gwf project that lists it in its own `analyses.yml`.
     pixi run test     # unit tests
     pixi run smoke    # whole example workflow, local backend
 
+A module whose example is too slow for a smoke run gives the smoke task a
+smaller configuration: `tools/smoke-run.sh <timeout> <config>`, which sets
+`GWF_ANALYSES` (read by workflow.py; paths stay relative to the module).
+
 Defining the workflow fails on uncommitted changes unless `GWF_ALLOW_DIRTY=1`
 is set (the pixi tasks set it).
 

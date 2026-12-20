@@ -4,12 +4,17 @@ analyses.yml. A parent project can use this same file (with its own
 _gwfmodule.py beside it) as its workflow.py: its analyses.yml then lists
 each submodule under `modules`.
 
+Set GWF_ANALYSES to use another configuration file, e.g. a small one for a
+smoke run: `GWF_ANALYSES=test/smoke/analyses.yml gwf status`. Its paths are
+relative to this folder all the same.
+
 This file belongs to the munch-group-tool template: edit analyses.yml, not
 this file.
 """
 
 import hashlib
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -27,4 +32,5 @@ def _helpers():
     return sys.modules[name]
 
 
-gwf, targets = _helpers().workflow_from_yaml(HERE / "analyses.yml")
+config = HERE / os.environ.get("GWF_ANALYSES", "analyses.yml")
+gwf, targets = _helpers().workflow_from_yaml(config, root=HERE)

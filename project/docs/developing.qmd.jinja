@@ -45,6 +45,13 @@ pixi run smoke    # the whole example workflow with the local backend
 CI runs both on every push. After changing `pixi.toml`, run
 `pixi install --all` and commit `pixi.lock`.
 
+If the example in `analyses.yml` takes too long for a smoke run, write a
+smaller configuration (e.g. `test/smoke/analyses.yml`, with paths relative to
+the module folder) and point the `smoke` task at it in `pixi.toml`:
+`bash tools/smoke-run.sh 1200 test/smoke/analyses.yml`. `workflow.py` reads
+the file named by `GWF_ANALYSES`, so `GWF_ANALYSES=test/smoke/analyses.yml
+gwf status` shows that workflow.
+
 ## Template updates
 
 A weekly workflow opens a pull request when the template has a new release.

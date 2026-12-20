@@ -34,7 +34,7 @@ from pathlib import Path
 
 import yaml
 
-HELPER_VERSION = "1.0"
+HELPER_VERSION = "1.1"
 
 #: Set to 1 to define the workflow although the module or project repository
 #: has uncommitted changes. Provenance then records the run as dirty.
@@ -549,7 +549,7 @@ def resolve_refs(value, built):
     return paths
 
 
-def workflow_from_yaml(config_path, gwf=None):
+def workflow_from_yaml(config_path, gwf=None, root=None):
     """
     Build a gwf Workflow from an analyses.yml:
 
@@ -566,13 +566,13 @@ def workflow_from_yaml(config_path, gwf=None):
               - name: x
                 input: "@itrails:optimize/primates:best_model"
 
-    Paths are relative to the folder holding the file, which becomes the
-    workflow's working directory. Returns (gwf, {key: targets}).
+    Paths are relative to `root`, the workflow's working directory, which
+    defaults to the folder holding the file. Returns (gwf, {key: targets}).
     """
     from gwf import Workflow
 
     config_path = Path(config_path).resolve()
-    root = config_path.parent
+    root = Path(root).resolve() if root is not None else config_path.parent
     config = validate(load_yaml(config_path), PROJECT_SCHEMA, path=config_path.name)
     defaults = dict(config.get("defaults") or {})
     if config.get("account"):
@@ -597,18 +597,20 @@ def workflow_from_yaml(config_path, gwf=None):
 # Command line
 # ---------------------------------------------------------------------------
 
-def install_envs(config_path="analyses.yml"):
+def install_envs(config_path="analyses.yml", root=None):
     """
     Install, exactly as pixi.lock records them, the tool environments of the
     modules listed in an analyses.yml. Do this before submitting jobs, so
-    they do not all install the environments at once.
+    they do not all install the environments at once. Module paths are
+    relative to `root`, by default the folder holding the file.
     """
     config_path = Path(config_path).resolve()
+    root = Path(root).resolve() if root is not None else config_path.parent
     config = validate(load_yaml(config_path), PROJECT_SCHEMA, path=config_path.name)
     pixi = os.environ.get("PIXI_EXE") or "pixi"
     done = set()
     for section in config["modules"].values():
-        manifest = (config_path.parent / section["path"] / "pixi.toml").resolve()
+        manifest = (root / section["path"] / "pixi.toml").resolve()
         if manifest in done:
             continue
         done.add(manifest)
@@ -623,6 +625,8 @@ if __name__ == "__main__":
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("install-envs", help=install_envs.__doc__.strip().split("\n")[0])
     p.add_argument("config", nargs="?", default="analyses.yml")
+    p.add_argument("--root", default=None,
+                   help="folder module paths are relative to (default: the config's)")
     args = parser.parse_args()
     if args.command == "install-envs":
-        install_envs(args.config)
+        install_envs(args.config, args.root)

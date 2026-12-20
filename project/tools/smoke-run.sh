@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Run the workflow in analyses.yml from start to finish with gwf's local
-# backend and check that every target completes. CI runs it on the example
-# data; run it yourself with `pixi run smoke`.
+# Run the workflow in analyses.yml (or another configuration file) from
+# start to finish with gwf's local backend and check that every target
+# completes. CI runs it on the example data; run it yourself with
+# `pixi run smoke`.
 #
-# usage: tools/smoke-run.sh [timeout-seconds]   (default 600)
+# usage: tools/smoke-run.sh [timeout-seconds [config]]
+#   timeout-seconds  default 600
+#   config           default analyses.yml. A smaller configuration for
+#                    modules whose example takes long; its paths are relative
+#                    to the module folder, like those of analyses.yml.
 #
 # Starts a pool of local workers on a free port of 127.0.0.1, which it sets
 # in .gwfconf.json for the duration of the run and then restores. Outputs that
@@ -11,8 +16,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 timeout=${1:-600}
+export GWF_ANALYSES=${2:-analyses.yml}
 
-python _gwfmodule.py install-envs analyses.yml
+python _gwfmodule.py install-envs "$GWF_ANALYSES" --root .
 
 conf=.gwfconf.json
 backup=$(mktemp)
