@@ -24,6 +24,7 @@ concurrency:
 jobs:
   render-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30  # the whole test takes about 5 minutes
     env:
       COPIER: copier>=9.4,<10
     steps:
