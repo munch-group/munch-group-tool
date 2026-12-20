@@ -46,8 +46,13 @@ Notes from the review on 2026-12-19:
   munch-group conda channel, or download it in a checked target); inputs are
   plain-http URLs without checksums; analysis notebooks are mixed in with the
   module. Needs restructuring, not just rendering.
-- rfmix: runs in a named conda env (`rfmix-workflow`) from
-  binder/environment.yml, and rfmix is not in pixi.toml (move it to the
-  `tool` feature); `gwf=Workflow(...)` default argument is created at
-  import; the module file is `workflow.py`; the config key is `analyzes`;
-  `output_dir + name` lacks a separator.
+- rfmix (munch-group/rfmix): done on 2026-12-20, branch
+  `template-migration` (commit 56326cf; worktree ../rfmix-template). It
+  had no example data, so data/example/ holds a small msprime simulation
+  (make_example.py) that the committed analyses.yml and the smoke run use;
+  the smoke run takes 2 minutes. The old `workflow.py` module file became
+  `rfmix_workflow.py`, so old parents must change their import; the old
+  interface is kept as `rfmix_workflow()`. The old pixi.toml's notebook
+  packages went to a `notebook` environment (no-default-feature, with its
+  own Python, because sgkit's bed-reader has no build for the template's
+  Python 3.13).
