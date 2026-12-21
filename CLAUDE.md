@@ -41,11 +41,13 @@ first `version` line of `pixi.toml` in a module.
 ## Shared with the other munch-group templates
 
 munch-group-tool, munch-group-library and munch-group-project share task
-names (`test`, `lint`, `format`, `docs`, `commit`, `release-check`,
-`release`: same name, same meaning) and these files, kept identical in each
+names (`test`, `lint`, `format`, `docs`, `notebooks`, `commit`,
+`release-check`, `release`: same name, same meaning; ruff with the same
+rules, in `ruff.toml` or the library's `pyproject.toml`) and these files, kept identical in each
 template: `project/tools/release.sh`, `project/tools/release-check.sh`,
-`project/tools/publish-release.sh`, `project/tools/git-commit.sh`,
-`project/ruff.toml` and `project/.github/workflows/template-update.yml`
+`project/tools/publish-release.sh`, `project/tools/git-commit.sh` and
+`project/.github/workflows/template-update.yml` (template-neutral: it reads
+the template from `.copier-answers.yml`)
 (munch-group-library's CI checks that its copies match this template's).
 They work in all three kinds of repository: release.sh keeps the version in
 pyproject.toml when that has one (a library) and in pixi.toml otherwise,
