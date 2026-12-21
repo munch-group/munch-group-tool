@@ -85,4 +85,4 @@ _message_after_update: |
 
     pixi install --all && pixi run test && pixi run smoke
 
-  Before tagging a release: pixi run release-check
+  Before releasing: pixi run release-check (pixi run release runs it too)

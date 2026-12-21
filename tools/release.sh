@@ -1,24 +1,23 @@
 #!/usr/bin/env bash
-# Release a new version of the template. Modules update to these versions,
-# which live only in the git tags (vX.Y.Z), through their weekly
-# template-update pull requests.
+# Release a new version of the template. Modules update to these versions
+# (the git tags vX.Y.Z) through their weekly template-update pull requests.
 #
 # usage: tools/release.sh <major|minor|patch|X.Y.Z> [--pre] [--dry-run]
 #
-#   major, minor, patch  bump the latest release (v1.2.3 -> v2.0.0, v1.3.0, v1.2.4)
+#   major, minor, patch  bump the current version (1.2.3 -> 2.0.0, 1.3.0, 1.2.4)
 #   X.Y.Z or X.Y.ZrcN    release exactly this version
-#   --pre                make it a release candidate (v1.3.0rc1, then rc2, ...).
+#   --pre                make it a release candidate (1.3.0rc1, then rc2, ...).
 #                        Modules do not get release candidates unless asked:
 #                        copier update --vcs-ref v1.3.0rc1
-#   --dry-run            run the checks and show the command, without tagging
+#   --dry-run            show the new version, changing nothing
 #
-# Runs where the repository is checked out and needs no network or login:
-# it checks that main is clean, tags the commit locally, and prints one gh
-# command. Run that anywhere you are logged in to GitHub (it does not touch
-# this folder): it checks that Template CI passed on the commit, which must
-# be pushed, and creates the GitHub release and with it the tag. Use a major
-# version for changes that need manual work in modules. The latest release
-# is read from the local tags, which this script keeps in step.
+# Needs no network or login. It checks that main is clean and commits the
+# new version in VERSION as "Release vX.Y.Z". Then push main (`walls push
+# main` in a walls box). That is all: Template CI releases it on GitHub. Its
+# release job runs when the render test passes on main and VERSION is newer
+# than every release, and creates the tag and the GitHub release on the
+# commit pushed. Use a major version for changes that need manual work in
+# modules.
 set -euo pipefail
 
 usage() {  # print the comment block at the top of this file, and stop
@@ -29,6 +28,13 @@ usage() {  # print the comment block at the top of this file, and stop
 die() {
   echo "error: $*" >&2
   exit 1
+}
+
+# Versions are X.Y.Z or X.Y.ZrcN, and X.Y.ZrcN comes before X.Y.Z.
+valid() { echo "$1" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(rc[0-9]+)?$'; }
+key() { case $1 in *rc*) echo "${1%%rc*}.${1##*rc}" ;; *) echo "$1.999999" ;; esac; }
+newest() {  # the newest of the versions given
+  for v in "$@"; do echo "$(key "$v") $v"; done | sort -V | tail -1 | cut -d' ' -f2
 }
 
 kind="" pre=false dry_run=false
@@ -47,64 +53,49 @@ cd "$(git rev-parse --show-toplevel)"
 [ -f copier.yml ] || die "run this in the template repository"
 [ "$(git branch --show-current)" = main ] || die "not on main"
 [ -z "$(git status --porcelain)" ] || die "the working tree is not clean"
+$dry_run || [ -n "$(git config user.email || true)" ] ||
+  die "git does not know who you are: git config user.name \"Your Name\"; git config user.email you@example.org"
 
-# owner/name of the GitHub repository, from the origin URL. `gh repo create
-# --source . --push` adds origin; `walls push --setup URL` does not.
-url=$(git remote get-url origin 2>/dev/null) ||
-  die "no remote named origin. Add the GitHub repository as origin (this changes only the local config):
-  git remote add origin https://github.com/OWNER/NAME.git"
-repo=$(echo "$url" | sed -E 's#^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)##; s#\.git$##')
-[[ "$repo" =~ ^[^/]+/[^/]+$ ]] || die "origin ($url) is not a GitHub repository"
-name=${repo#*/}
-
-# The latest final release, from local tags of the form vX.Y.Z.
-latest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' |
-         sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 || true)
-latest=${latest:-0.0.0}
-IFS=. read -r major minor patch <<< "$latest"
-
+current=$(tr -d '[:space:]' < VERSION)
+valid "$current" || die "VERSION holds no version like 1.2.3 (found '$current')"
+tags=$(git tag --list 'v*' | sed 's/^v//' | while read -r v; do valid "$v" && echo "$v"; done || true)
+# shellcheck disable=SC2086
+base=$(newest "$current" $tags)
+IFS=. read -r major minor patch <<< "${base%%rc*}"
+# After a release candidate of V, a bump that V already makes gives V itself:
+# after 1.3.0rc1, minor and patch give 1.3.0 (minor --pre gives 1.3.0rc2)
+# and major gives 2.0.0.
+rc=false
+[[ "$base" == *rc* ]] && rc=true
 case $kind in
-  major) version="$((major + 1)).0.0" ;;
-  minor) version="$major.$((minor + 1)).0" ;;
-  patch) version="$major.$minor.$((patch + 1))" ;;
+  major) if $rc && [ "$minor.$patch" = 0.0 ]; then version=${base%%rc*}; else version="$((major + 1)).0.0"; fi ;;
+  minor) if $rc && [ "$patch" = 0 ]; then version=${base%%rc*}; else version="$major.$((minor + 1)).0"; fi ;;
+  patch) if $rc; then version=${base%%rc*}; else version="$major.$minor.$((patch + 1))"; fi ;;
   *)
     version=${kind#v}
-    echo "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(rc[0-9]+)?$' ||
-      die "$kind is not a version like 1.2.3 or 1.2.3rc1"
+    valid "$version" || die "$kind is not a version like 1.2.3 or 1.2.3rc1"
     ;;
 esac
 if $pre && [[ "$version" != *rc* ]]; then
-  last_rc=$(git tag --list "v${version}rc*" | sed "s/^v${version}rc//" |
-            grep -E '^[0-9]+$' | sort -n | tail -1 || true)
+  last_rc=$(printf '%s\n' "$base" $tags | sed -n "s/^${version//./\\.}rc\([0-9]*\)$/\1/p" | sort -n | tail -1)
   version="${version}rc$(( ${last_rc:-0} + 1 ))"
 fi
-tag="v$version"
-git rev-parse -q --verify "refs/tags/$tag" >/dev/null && die "$tag exists already"
+[ "$version" != "$base" ] && [ "$(newest "$version" "$base")" = "$version" ] ||
+  die "$version is not newer than the current version, $base"
 
-sha=$(git rev-parse HEAD)
-short=$(git rev-parse --short HEAD)
-echo "Latest release: v$latest"
-echo "New release:    $tag of $repo at $(git log -1 --format='%h %s')"
-
-if [[ "$version" == *rc* ]]; then flag=--prerelease; else flag=--latest; fi
-ci="gh run list --repo $repo --workflow template-ci.yml --commit $sha --json conclusion -q '.[0].conclusion'"
-create="gh release create $tag --repo $repo --target $sha --title $tag --generate-notes $flag"
-command="[ \"\$($ci)\" = success ] && $create || echo \"not released: Template CI has not passed on $short (or it is not pushed)\""
+echo "Current version: $base"
+echo "New release:     v$version of $(git log -1 --format='%h %s')"
 
 if $dry_run; then
-  echo "(dry run) would tag $short as $tag here and print this command:"
-  echo
-  echo "  $command"
+  echo "(dry run) would write $version to VERSION and commit it as \"Release v$version\""
   exit 0
 fi
-git tag "$tag" "$sha"
+echo "$version" > VERSION
+git commit -q -m "Release v$version" VERSION
 cat <<EOF
-Tagged $short as $tag here. Push main if you have not, then release it on
-GitHub with this command, run anywhere you are logged in with gh:
+Committed $(git rev-parse --short HEAD) "Release v$version". Push main (walls push main) and
+GitHub releases it as v$version once Template CI passes. Modules get it with
+their next weekly template update.
 
-  $command
-
-Modules get it with their next weekly template update.
-
-If you do not release it after all, remove the local tag: git tag -d $tag
+If you do not release it after all, undo the commit before pushing: git reset --hard HEAD~1
 EOF

@@ -49,6 +49,10 @@ test -z "$(git status --porcelain)" || { git status; echo "running made the modu
 grep -q "pixi run smoke" .github/workflows/test.yml || { echo "CI does not run the smoke run" >&2; exit 1; }
 pixi run release-check
 bash tools/release.sh --help | grep -q "usage: tools/release.sh"
+# A new module is at version 0.0.0, which CI's release job does not release.
+published=$(bash tools/publish-release.sh "$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' pixi.toml | head -1)" --dry-run)
+[[ "$published" == *"not released yet"* ]] || { echo "publish-release.sh would release a new module: $published" >&2; exit 1; }
+grep -q "publish-release.sh" .github/workflows/test.yml || { echo "CI has no release job" >&2; exit 1; }
 
 echo "== a module with smoke_in_ci: false"
 pixi exec --spec "$copier" copier copy --defaults --vcs-ref HEAD \

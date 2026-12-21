@@ -18,10 +18,11 @@ git submodules. A new module gets:
   run by CI; a module whose example needs software or data CI cannot fetch
   (a licence to accept, restricted data) answers `smoke_in_ci: false`, and
   CI runs only its unit tests;
-- `pixi run release <major|minor|patch>`, which releases a module version
-  (a GitHub release and tag; the version lives only in the tags) after
-  `pixi run release-check`: clean tree, current lock file, unit tests and
-  smoke run, in a fresh clone;
+- `pixi run release <major|minor|patch>`, which runs `pixi run
+  release-check` (clean tree, current lock file, unit tests and smoke run,
+  in a fresh clone) and commits the new version in `pixi.toml`; pushing
+  `main` is then all it takes: CI's release job tags it and makes the
+  GitHub release once the tests pass;
 - a Quarto documentation site, published to GitHub Pages;
 - a weekly workflow that opens a pull request when the template has a new
   release.
@@ -134,18 +135,23 @@ depend on it.
 
 ## Releasing the template
 
-Merge to `main`, push it, and in your checkout of `main`:
+In your checkout of `main`, with everything committed:
 
 ```bash
 tools/release.sh minor --dry-run
 tools/release.sh minor      # or major, patch, an exact version; --pre for an rc
+walls push main             # or git push
 ```
 
-It needs no network: it tags the commit locally and prints one `gh`
-command, which you run anywhere you are logged in to GitHub. That command
-checks that Template CI passed on the commit and creates the GitHub release
-(and with it the tag). Releasing a module works the same way
-(`pixi run release minor` in the module; it runs `release-check` first).
+`tools/release.sh` needs no network: it writes the new version to
+`VERSION` and commits it as "Release vX.Y.Z". When that commit reaches
+GitHub, Template CI's release job (`project/tools/publish-release.sh`)
+waits for the render test to pass and creates the tag and the GitHub
+release. It runs on every push to `main` and does nothing unless `VERSION`
+is newer than every release, so a failed test just delays the release to
+the next push that passes. Releasing a module works the same way, with the
+version in its `pixi.toml` (`pixi run release minor` in the module; it runs
+`release-check` first).
 
 Use a major version when modules need manual work beyond resolving
 conflicts (say what in the release notes).
