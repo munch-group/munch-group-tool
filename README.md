@@ -103,6 +103,16 @@ pixi install --all && pixi run test && pixi run smoke
 git commit -am "Update from template"
 ```
 
+In a walls box copier cannot fetch the template from GitHub. Point it at a
+local checkout of this repository instead (the URL must include `.git`):
+
+```bash
+export GIT_CONFIG_COUNT=1 \
+  GIT_CONFIG_KEY_0=url.$HOME/path/to/munch-group-tool/.git.insteadOf \
+  GIT_CONFIG_VALUE_0=https://github.com/munch-group/munch-group-tool.git
+pixi exec copier update --vcs-ref vX.Y.Z
+```
+
 ## Changing the template
 
 - Edit files under `project/`. Files ending in `.jinja` are rendered, with

@@ -11,6 +11,33 @@ reuses.
 Never `git push` branches or tags, and never create releases: Kasper does
 that. Give the commands instead.
 
+## Releases
+
+Versions are git tags (vX.Y.Z), and only CI makes them, on GitHub. What is
+released is the version committed in the repository: `VERSION` here, the
+first `version` line of `pixi.toml` in a module.
+
+- `tools/release.sh <major|minor|patch|X.Y.Z> [--pre]` here, and
+  `pixi run release ...` in a module (project/tools/release.sh, which runs
+  `release-check` first), commit the new version as "Release vX.Y.Z". They
+  need no network. Claude may run them when Kasper asks: they only commit.
+- Pushing main (`walls push main`, Kasper's) is the release. The release job
+  that follows the tests (Template CI here, the Tests workflow in modules)
+  runs project/tools/publish-release.sh, shared by both: it tags HEAD and
+  creates the GitHub release when the version is newer than every tag, and
+  does nothing otherwise (so it runs on every push to main).
+- Never edit `VERSION` or a module's version line by hand, and never make
+  release tags locally. Local checkouts get the tags only with `walls
+  fetch`, so release.sh takes the current version from the committed one
+  (or a newer local tag). New modules start at 0.0.0, which is never
+  released.
+- After a release candidate of V, a bump V already makes gives V (after
+  1.3.0rc1: minor and patch give 1.3.0, minor --pre gives 1.3.0rc2).
+- `copier update` in a walls box cannot reach GitHub: point the template URL
+  at this checkout (README.md, "Updating modules"), and when updating to a
+  release commit not yet tagged, set `_commit: vX.Y.Z` in
+  `.copier-answers.yml` by hand.
+
 ## Facts about gwf 2.1.1 the design rests on
 
 Checked in the gwf source, December 2026:
