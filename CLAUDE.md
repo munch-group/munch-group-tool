@@ -43,9 +43,15 @@ first `version` line of `pixi.toml` in a module.
 munch-group-tool, munch-group-library and munch-group-project share task
 names (`test`, `lint`, `format`, `docs`, `commit`, `release-check`,
 `release`: same name, same meaning) and these files, kept identical in each
-template: `project/tools/publish-release.sh`, `project/tools/git-commit.sh`,
-`project/ruff.toml`, `project/.github/workflows/template-update.yml`, and the
-release logic of `tools/release.sh` and `project/tools/release.sh`. Docs
+template: `project/tools/release.sh`, `project/tools/release-check.sh`,
+`project/tools/publish-release.sh`, `project/tools/git-commit.sh`,
+`project/ruff.toml` and `project/.github/workflows/template-update.yml`
+(munch-group-library's CI checks that its copies match this template's).
+They work in all three kinds of repository: release.sh keeps the version in
+pyproject.toml when that has one (a library) and in pixi.toml otherwise,
+accepts release candidates written rcN or .rcN (libraries use .rcN), and
+runs `pixi run release-check`, whose task list each template sets
+(`tools/release-check.sh test smoke` here, the default). Docs
 deploy to GitHub Pages from Actions artifacts (no gh-pages branch). Change a
 shared file in all three templates at once.
 

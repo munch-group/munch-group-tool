@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# The checks to pass before tagging a release: a clean working tree, a
-# current pixi.lock, the unit tests and the whole example workflow from
-# scratch. Runs in a fresh clone of the current commit, so only what is
-# committed counts (plus downloads/, which is git-ignored and copied in for
-# software that cannot be downloaded without accepting a licence).
+# The checks to pass before a release: a clean working tree, a current
+# pixi.lock, and the given pixi tasks (default: test and smoke, the unit
+# tests and the whole example workflow), from scratch in a fresh clone of
+# the current commit, so only what is committed counts (plus downloads/,
+# which is git-ignored and copied in for software that cannot be downloaded
+# without accepting a licence). Shared by the munch-group templates (tool,
+# library, project): keep the copies the same.
 #
-# usage: tools/release-check.sh    (or: pixi run release-check)
+# usage: tools/release-check.sh [TASK ...]    (or: pixi run release-check)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -31,8 +33,9 @@ for var in $(compgen -e | grep -E '^(PIXI|CONDA)_' | grep -vE '^PIXI_(HOME|CACHE
   unset "$var"
 done
 pixi install --locked --all   # fails if pixi.lock is out of date with pixi.toml
-pixi run test
-pixi run smoke
+for task in "${@:-test smoke}"; do
+  for t in $task; do pixi run "$t"; done
+done
 
 echo
 echo "release check passed for $commit"
