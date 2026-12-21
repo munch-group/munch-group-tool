@@ -42,6 +42,17 @@ git add -A && git commit -m "Create my-module from template"
 gh repo create munch-group/my-module --public --source . --push
 ```
 
+In a walls box, where git cannot reach GitHub, create the repository with
+`gh repo create munch-group/my-module --public` outside the box and push
+through walls; `tools/release.sh` reads the repository from `origin`, which
+walls does not add:
+
+```bash
+git remote add origin https://github.com/munch-group/my-module.git
+walls push --setup https://github.com/munch-group/my-module.git
+walls push main
+```
+
 Then replace the example analysis (GC content in windows) with your own:
 `SCHEMA` and `build()` in `<package>_workflow.py`, the scripts in
 `scripts/`, the software in `[feature.tool.dependencies]` of `pixi.toml`, the

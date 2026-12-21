@@ -50,8 +50,11 @@ cd "$(git rev-parse --show-toplevel)"
 [ "$(git branch --show-current)" = main ] || die "not on main"
 [ -z "$(git status --porcelain)" ] || die "the working tree is not clean"
 
-# owner/name of the GitHub repository, from the origin URL
-url=$(git remote get-url origin)
+# owner/name of the GitHub repository, from the origin URL. `gh repo create
+# --source . --push` adds origin; `walls push --setup URL` does not.
+url=$(git remote get-url origin 2>/dev/null) ||
+  die "no remote named origin. Add the GitHub repository as origin (this changes only the local config):
+  git remote add origin https://github.com/OWNER/NAME.git"
 repo=$(echo "$url" | sed -E 's#^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)##; s#\.git$##')
 [[ "$repo" =~ ^[^/]+/[^/]+$ ]] || die "origin ($url) is not a GitHub repository"
 name=${repo#*/}
