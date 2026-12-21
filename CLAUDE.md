@@ -38,6 +38,17 @@ first `version` line of `pixi.toml` in a module.
   release commit not yet tagged, set `_commit: vX.Y.Z` in
   `.copier-answers.yml` by hand.
 
+## Shared with the other munch-group templates
+
+munch-group-tool, munch-group-library and munch-group-project share task
+names (`test`, `lint`, `format`, `docs`, `commit`, `release-check`,
+`release`: same name, same meaning) and these files, kept identical in each
+template: `project/tools/publish-release.sh`, `project/tools/git-commit.sh`,
+`project/ruff.toml`, `project/.github/workflows/template-update.yml`, and the
+release logic of `tools/release.sh` and `project/tools/release.sh`. Docs
+deploy to GitHub Pages from Actions artifacts (no gh-pages branch). Change a
+shared file in all three templates at once.
+
 ## Facts about gwf 2.1.1 the design rests on
 
 Checked in the gwf source, December 2026:

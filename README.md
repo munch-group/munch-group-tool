@@ -23,7 +23,10 @@ git submodules. A new module gets:
   in a fresh clone) and commits the new version in `pixi.toml`; pushing
   `main` is then all it takes: CI's release job tags it and makes the
   GitHub release once the tests pass;
-- a Quarto documentation site, published to GitHub Pages;
+- a Quarto documentation site, deployed to GitHub Pages from Actions;
+- the same pixi tasks as the other munch-group templates (`test`, `lint`,
+  `format`, `docs`, `commit`, `release-check`, `release`), plus `smoke` and
+  `install-envs`;
 - a weekly workflow that opens a pull request when the template has a new
   release.
 
@@ -58,13 +61,16 @@ Then replace the example analysis (GC content in windows) with your own:
 `SCHEMA` and `build()` in `<package>_workflow.py`, the scripts in
 `scripts/`, the software in `[feature.tool.dependencies]` of `pixi.toml`, the
 example in `analyses.yml` and `data/`, the tests, and the docs pages
-`configuration.qmd` and `outputs.qmd`. The module's `CLAUDE.md` and
+`configuration.qmd` and `outputs.qmd`, and fill in `module.yml` (what the
+module does, for the module catalogue). The module's `CLAUDE.md` and
 `docs/developing.qmd` list the rules `build()` must follow.
 
-Once, on GitHub: Pages (deploy from the `gh-pages` branch, created by the
-first run of "Render and Publish"), and the `TEMPLATE_UPDATE_TOKEN` org
-secret for template updates (see munch-group-library's README: the same
-token serves both templates).
+Once, on GitHub: set Settings → Pages → Source to "GitHub Actions" (or
+`gh api -X POST repos/munch-group/my-module/pages -f build_type=workflow`):
+"Render and Publish" deploys the docs from a workflow artifact, with no
+`gh-pages` branch. The `TEMPLATE_UPDATE_TOKEN` org secret must be available
+for template updates (see munch-group-library's README: the same token
+serves all templates).
 
 ## How modules fit together
 

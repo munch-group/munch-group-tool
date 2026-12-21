@@ -53,6 +53,10 @@ bash tools/release.sh --help | grep -q "usage: tools/release.sh"
 published=$(bash tools/publish-release.sh "$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' pixi.toml | head -1)" --dry-run)
 [[ "$published" == *"not released yet"* ]] || { echo "publish-release.sh would release a new module: $published" >&2; exit 1; }
 grep -q "publish-release.sh" .github/workflows/test.yml || { echo "CI has no release job" >&2; exit 1; }
+grep -q "actions/deploy-pages" .github/workflows/quarto-publish.yml || { echo "docs are not deployed from Actions" >&2; exit 1; }
+pixi run python -c "import yaml; m = yaml.safe_load(open('module.yml')); assert {'summary', 'tasks', 'status', 'inputs', 'outputs', 'settings', 'notes'} <= set(m), m"
+pixi run lint
+bash -n tools/git-commit.sh
 
 echo "== a module with smoke_in_ci: false"
 pixi exec --spec "$copier" copier copy --defaults --vcs-ref HEAD \
