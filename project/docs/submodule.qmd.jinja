@@ -6,6 +6,18 @@ A parent project combines modules by adding them as git submodules and listing
 them in its own `analyses.yml`. All targets end up in one gwf workflow, so gwf
 works out the dependencies between modules from the files they declare.
 
+What this looks like in practice (adding a module with `pixi run add-module`,
+its entry in `analyses.yml`, running and updating it) is shown in the
+project guide's
+[Workflows and analysis modules](https://munch-group.github.io/project-guide/guides/workflows.html).
+A new parent project is easiest made from the
+[munch-group-project](https://github.com/munch-group/munch-group-project)
+template, which sets up everything listed below (see the guide's
+[Start your project](https://munch-group.github.io/project-guide/guides/start_project.html)).
+[relate1Kgenomes](https://github.com/munch-group/relate1Kgenomes) and
+[baboon-itrails](https://github.com/munch-group/baboon-itrails) are complete
+examples. The rest of this page is what the parent needs underneath.
+
 ## Add the module
 
 ```{.bash filename="Terminal"}
