@@ -118,7 +118,7 @@ Notes from the review on 2026-12-19:
   packages went to a `notebook` environment (no-default-feature, with its
   own Python, because sgkit's bed-reader has no build for the template's
   Python 3.13).
-- recalling (new, from ../Primate-Recalling-main, the primate diversity
+- recalling (new, from https://github.com/Bjarke-M/Primate-Recalling, the primate diversity
   panel's GATK pipeline): made on 2026-12-20 (commit f0939ab, not yet on
   GitHub). Lessons: gwf reruns a target whose output is missing, so a
   module cannot delete large intermediates; recalling empties them keeping
