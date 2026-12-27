@@ -74,7 +74,7 @@ On `main`, with everything committed:
 ```{.bash filename="Terminal"}
 pixi run release minor --dry-run   # the checks, and the version it would release
 pixi run release minor             # or major, patch, an exact version; --pre for an rc
-walls push main                    # or git push
+walls push main                    # git push, if no walls box ever ran in this folder
 ```
 
 `tools/release.sh` needs no network or login. It takes the next version from
