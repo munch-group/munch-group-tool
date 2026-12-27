@@ -63,6 +63,14 @@ Checked in the gwf source, December 2026:
 
 - The local backend ignores executors; only Slurm applies them. Hence
   `Module.run`, a `pixi run --frozen ...` prefix in the spec itself.
+- The targets are fixed when the workflow is defined, so a file that decides
+  which there are takes two runs when a target makes it. `Module.table`
+  (helper 1.2) is the one way to read such a file; `workflow_from_yaml`
+  passes the waiting on to `@` references. The state is kept on its own
+  Workflow subclass (gwf's has slots), as every module has its own copy of
+  the helpers.
+- gwf keeps tracking submitted jobs by target name while the target is not in
+  the workflow, but deletes its logs (`clean_logs`).
 - Spec hashes (rerun when a spec changes) are off unless `use_spec_hashes`
   is true in `.gwfconf.json`; the hash covers only the spec text.
 - `AnonymousTarget(working_dir=".")` is the default and wins over the
