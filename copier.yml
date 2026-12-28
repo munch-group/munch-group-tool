@@ -65,6 +65,7 @@ _message_after_copy: |
     cd [[ _copier_conf.dst_path ]]
     git init -b main
     pixi install --all    # creates pixi.lock, which must be committed
+    pixi install --manifest-path notebooks/pixi.toml   # and notebooks/pixi.lock
     pixi run test
     pixi run smoke        # runs the example workflow with the local backend
     git add -A && git commit -m "Create [[ project_name ]] from template"
@@ -86,6 +87,7 @@ _message_after_copy: |
 _message_after_update: |
   Updated from the template. Resolve any conflict markers, then:
 
-    pixi install --all && pixi run test && pixi run smoke
+    pixi install --all && pixi install --manifest-path notebooks/pixi.toml
+    pixi run test && pixi run smoke
 
   Before releasing: pixi run release-check (pixi run release runs it too)

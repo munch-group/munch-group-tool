@@ -8,6 +8,7 @@ For each analysis `name`, under the module's `output_dir`:
 |:---|:---|:---|
 | `gc` | `windows` | `<name>/gc/<name>.windows.tsv`: GC content per window (`chrom`, `start`, `end`, `n_acgt`, `gc`) |
 | `summary` | `summary` | `<name>/summary/<name>.summary.tsv`: mean GC per sequence (`chrom`, `n_acgt`, `gc`) |
+| `notebooks` | `notebook` | `notebooks/<name>/nb01_*.ipynb`, ...: the standard notebooks with their results |
 
 The step and output key name a file in references from other modules, e.g.
 `@[[ package_name ]]:summary/<name>:summary` (see [Use as a submodule](submodule.qmd)).

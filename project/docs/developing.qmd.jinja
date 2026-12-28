@@ -8,6 +8,7 @@ title: Developing the module
 |:---|:---|:---|
 | `[[ package_name ]]_workflow.py` | `SCHEMA` and `build()`: the module's targets | you |
 | `scripts/` | the programs the targets run, in the `tool` environment | you |
+| `notebooks/` | the standard notebooks, `nb01_*.ipynb`, ..., and their environment | you |
 | `analyses.yml` | the standalone workflow's configuration | you |
 | `pixi.toml`, `pixi.lock` | environments: `default` (workflow definition, tests), `tool`, `docs` | you, on the template's base |
 | `test/` | unit tests | you |
@@ -67,6 +68,40 @@ Give the file as an input of the targets that read it too. Say in the
 [Configuration](configuration.qmd) page which settings are such tables, and
 link to [Tables made by the
 workflow](submodule.qmd#tables-made-by-the-workflow) for how to use them.
+
+## Standard notebooks
+
+The notebooks in `notebooks/` named `nb01_<name>.ipynb`, `nb02_<name>.ipynb`,
+... are the module's standard analyses of its results: the workflow runs them
+for every analysis, here and in parent projects. Which there are is up to
+you. Say in `build()` what each of them reads:
+
+```python
+targets["notebooks"] += m.notebooks(analysis, {
+    "nb01_example.ipynb": {"windows": gc.outputs["windows"]},
+    "nb02_other.ipynb": {"summary": summary.outputs["summary"]},
+}, memory="2g")
+```
+
+- They run in name order, and each depends on its inputs and on all the
+  earlier ones: when one reruns, so do those after it. Their results are in
+  `<output_dir>/notebooks/<analysis>/`; the files here are not changed.
+- The first cell reads what the notebook needs: copy it from
+  `nb01_example.ipynb` and keep the line `PARAMS = ...`, which
+  `pixi run copy-notebooks` changes in a project's copy. It gives
+  `inputs` (as in `build()`), `config` (the analysis's settings) and `files`,
+  a folder for files that later notebooks read.
+- Notebooks named otherwise are not run: use them for trying things out.
+- Leave heavy computations to `scripts/`, and let the notebooks read tables
+  and plot them.
+- They have an environment of their own, `notebooks/pixi.toml`, so that a new
+  plotting package does not rerun the analyses. After changing it, run
+  `pixi install --manifest-path notebooks/pixi.toml` and commit
+  `notebooks/pixi.lock`.
+
+To write one, run the workflow once (`pixi run smoke`), open the notebook with
+the environment in `notebooks/.pixi/envs/default` as kernel, and point
+`PARAMS` at the analysis to try it on.
 
 ## Checks
 

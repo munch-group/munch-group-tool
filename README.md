@@ -14,6 +14,9 @@ git submodules. A new module gets:
   environment, specs stamped with the hashes of the lock file and scripts (so
   targets rerun when they change, and not when the project moves), refusal to
   run with uncommitted changes, and a `provenance.json` per module use;
+- standard notebooks (`notebooks/nb01_*.ipynb`, ...), which the workflow runs
+  for every analysis in name order, and which a project can copy, edit and
+  have run in place (`docs/submodule.qmd`, "Notebooks");
 - unit tests and a smoke run of the whole example workflow (local backend),
   run by CI; a module whose example needs software or data CI cannot fetch
   (a licence to accept, restricted data) answers `smoke_in_ci: false`, and
@@ -40,6 +43,7 @@ pixi exec copier copy gh:munch-group/munch-group-tool my-module
 cd my-module
 git init -b main
 pixi install --all          # creates pixi.lock, which must be committed
+pixi install --manifest-path notebooks/pixi.toml   # and notebooks/pixi.lock
 pixi run test
 pixi run smoke
 git add -A && git commit -m "Create my-module from template"

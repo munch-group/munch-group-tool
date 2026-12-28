@@ -49,6 +49,8 @@ template: `project/tools/release.sh`, `project/tools/release-check.sh`,
 `project/.github/workflows/template-update.yml` (template-neutral: it reads
 the template from `.copier-answers.yml`)
 (munch-group-library's CI checks that its copies match this template's).
+munch-group-tool and munch-group-project also share `workflow.py`,
+`_gwfmodule.py`, `.gwfconf.json` and `project/tools/run_notebook.py`.
 They work in all three kinds of repository: release.sh keeps the version in
 pyproject.toml when that has one (a library) and in pixi.toml otherwise,
 accepts release candidates written rcN or .rcN (libraries use .rcN), and
@@ -80,6 +82,20 @@ Checked in the gwf source, December 2026:
   `backend.local.host` (its docstring says `local.port`, which is ignored).
   `gwf workers` takes `-p`/`-h` itself. `localhost` may not resolve in a
   sandbox: use 127.0.0.1.
+
+## Notebooks run by the workflow (helper 1.3)
+
+- A project's notebook runs in place, so it is neither input nor output of
+  its target: the spec holds a hash of its code, and the output is a marker
+  in steps/notebooks/. `git_state` ignores notebooks in which only outputs
+  changed. Every module checks the project with its own copy of the helpers,
+  so modules with helpers before 1.3 refuse such a project
+  (`workflow_from_yaml` warns).
+- `m.notebooks` notes what each standard notebook reads on the Workflow
+  (`gwf.notebooks`, plain data as `gwf.waiting` is), for `like`.
+- A module's notebooks have a pixi.toml of their own: `m.stamp` hashes the
+  module's pixi.lock, so in there a plotting package would rerun everything.
+  notebooks/pixi.toml also tells a module's folder from a project's.
 
 ## Moving the existing modules onto the template
 

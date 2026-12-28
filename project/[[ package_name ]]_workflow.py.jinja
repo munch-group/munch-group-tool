@@ -23,6 +23,8 @@ Rules for this file (see the template's README for why):
   is the folder gwf was started from, not the workflow's folder.
 - Read a file that decides which targets there are (a sample table) with
   `m.table(...)`, never directly: the workflow may have yet to make it.
+- Say in `m.notebooks(...)` what each standard notebook, notebooks/nb01_*,
+  nb02_*, ..., reads.
 - Start every spec with `m.stamp(...)` of the scripts and configuration files
   it reads, so targets rerun when they change.
 """
@@ -70,8 +72,10 @@ SCHEMA = {
             "type": "object", "additionalProperties": False,
             "description": "gwf options per step for all analyses",
             "properties": {"gc": gm.RESOURCES_SCHEMA,
-                           "summary": gm.RESOURCES_SCHEMA},
+                           "summary": gm.RESOURCES_SCHEMA,
+                           "notebooks": gm.RESOURCES_SCHEMA},
         },
+        "notebooks": gm.NOTEBOOKS_SCHEMA,
         "analyses": {
             "type": "array", "minItems": 1,
             "items": {
@@ -95,7 +99,8 @@ SCHEMA = {
                         "type": "object", "additionalProperties": False,
                         "description": "gwf options per step for this analysis",
                         "properties": {"gc": gm.RESOURCES_SCHEMA,
-                                       "summary": gm.RESOURCES_SCHEMA},
+                                       "summary": gm.RESOURCES_SCHEMA,
+                                       "notebooks": gm.RESOURCES_SCHEMA},
                     },
                 },
             },
@@ -150,6 +155,7 @@ def build(gwf, config, *, prefix=DEFAULT_PREFIX, output_dir=DEFAULT_OUTPUT_DIR,
 
     - `gc`: `windows`, {output_dir}/{name}/gc/{name}.windows.tsv
     - `summary`: `summary`, {output_dir}/{name}/summary/{name}.summary.tsv
+    - `notebooks`: `notebook`, {output_dir}/notebooks/{name}/nb01_*.ipynb, ...
 
     `config` is the module's section of analyses.yml (see SCHEMA). Target
     names start with `prefix`. `run_prefix` replaces the command prefix that
@@ -178,5 +184,10 @@ def build(gwf, config, *, prefix=DEFAULT_PREFIX, output_dir=DEFAULT_OUTPUT_DIR,
                       m.resources("summary", analysis, cores=1, memory="1g",
                                   walltime="00:10:00")))
         targets["summary"].append(summary)
+
+        targets["notebooks"] += m.notebooks(analysis, {
+            "nb01_example.ipynb": {"windows": gc.outputs["windows"],
+                                   "summary": summary.outputs["summary"]},
+        }, memory="2g", walltime="00:30:00")
 
     return dict(targets)

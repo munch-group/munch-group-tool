@@ -41,12 +41,16 @@ pixi exec --spec "$copier" copier copy --defaults --vcs-ref HEAD \
 echo "== module"
 cd "$out/demo-module"
 git_ init -q -b main
-pixi install --all
+pixi install --all & default=$!
+pixi install --manifest-path notebooks/pixi.toml
+wait "$default"
 git_ add -A && git_ commit -qm "Create from template"
 pixi run test
 pixi run smoke
 test -z "$(git status --porcelain)" || { git status; echo "running made the module dirty" >&2; exit 1; }
 grep -q "pixi run smoke" .github/workflows/test.yml || { echo "CI does not run the smoke run" >&2; exit 1; }
+grep -q '"image/png"' steps/demo_module/notebooks/example/nb01_example.ipynb \
+  || { echo "the standard notebook has no figure" >&2; exit 1; }
 pixi run release-check
 bash tools/release.sh --help | grep -q "usage: tools/release.sh"
 # A new module is at version 0.0.0, which CI's release job does not release.
@@ -116,7 +120,8 @@ fi
 echo "== editing a module script reruns its step and what depends on it"
 echo "# edited" >> modules/demo-module/scripts/summarize.py
 rerun=$(GWF_ALLOW_DIRTY=1 gwf_local status -s shouldrun 2>/dev/null | grep -c . || true)
-[ "$rerun" -eq 3 ] || { GWF_ALLOW_DIRTY=1 gwf_local status; echo "expected 3 targets to rerun, got $rerun" >&2; exit 1; }
+# summary, the gc and summary that read it, and the notebooks of both
+[ "$rerun" -eq 5 ] || { GWF_ALLOW_DIRTY=1 gwf_local status; echo "expected 5 targets to rerun, got $rerun" >&2; exit 1; }
 if gwf_local status >/dev/null 2>&1; then
   echo "the edited (dirty) module was not refused" >&2; exit 1
 fi
