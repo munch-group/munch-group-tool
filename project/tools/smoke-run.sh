@@ -26,11 +26,19 @@ conf=.gwfconf.json
 backup=$(mktemp)
 had_conf=false
 if [ -f "$conf" ]; then cp "$conf" "$backup"; had_conf=true; fi
+# gwf remembers the job ids of its targets, but a new pool counts from 0 again:
+# with the ids of an earlier pool, gwf would take one target's job for
+# another's and not submit it. Put them aside during the run.
+tracked=.gwf/local-backend-tracked.json
+ids=$(mktemp)
+had_ids=false
+if [ -f "$tracked" ]; then mv "$tracked" "$ids"; had_ids=true; fi
 workers=""
 cleanup() {
   if [ -n "$workers" ]; then kill "$workers" 2>/dev/null || true; wait "$workers" 2>/dev/null || true; fi
   if $had_conf; then cp "$backup" "$conf"; else rm -f "$conf"; fi
-  rm -f "$backup"
+  if $had_ids; then cp "$ids" "$tracked"; else rm -f "$tracked"; fi
+  rm -f "$backup" "$ids"
 }
 trap cleanup EXIT
 trap "exit 130" INT TERM
