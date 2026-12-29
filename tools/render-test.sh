@@ -49,8 +49,8 @@ pixi run test
 pixi run smoke
 test -z "$(git status --porcelain)" || { git status; echo "running made the module dirty" >&2; exit 1; }
 grep -q "pixi run smoke" .github/workflows/test.yml || { echo "CI does not run the smoke run" >&2; exit 1; }
-grep -q '"image/png"' steps/demo_module/notebooks/example/nb01_example.ipynb \
-  || { echo "the standard notebook has no figure" >&2; exit 1; }
+grep -q "chromosomes: [0-9]*: seq1" steps/demo_module/notebooks/example/nb01_summary.ipynb \
+  || { echo "the summary notebook does not show the analysis" >&2; exit 1; }
 pixi run release-check
 bash tools/release.sh --help | grep -q "usage: tools/release.sh"
 # A new module is at version 0.0.0, which CI's release job does not release.

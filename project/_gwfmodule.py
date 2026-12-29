@@ -558,7 +558,7 @@ class Module:
         on all the earlier ones. `inputs` says what each of them reads:
 
             targets["notebooks"] += m.notebooks(analysis, {
-                "nb01_example.ipynb": {"windows": gc.outputs["windows"]},
+                "nb01_summary.ipynb": {"windows": gc.outputs["windows"]},
             })
 
         with paths, or lists or dicts of paths. Every such notebook in the

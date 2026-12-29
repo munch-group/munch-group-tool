@@ -78,7 +78,7 @@ you. Say in `build()` what each of them reads:
 
 ```python
 targets["notebooks"] += m.notebooks(analysis, {
-    "nb01_example.ipynb": {"windows": gc.outputs["windows"]},
+    "nb01_summary.ipynb": {"windows": gc.outputs["windows"]},
     "nb02_other.ipynb": {"summary": summary.outputs["summary"]},
 }, memory="2g")
 ```
@@ -87,10 +87,17 @@ targets["notebooks"] += m.notebooks(analysis, {
   earlier ones: when one reruns, so do those after it. Their results are in
   `<output_dir>/notebooks/<analysis>/`; the files here are not changed.
 - The first cell reads what the notebook needs: copy it from
-  `nb01_example.ipynb` and keep the line `PARAMS = ...`, which
+  `nb01_summary.ipynb` and keep the line `PARAMS = ...`, which
   `pixi run copy-notebooks` changes in a project's copy. It gives
   `inputs` (as in `build()`), `config` (the analysis's settings) and `files`,
   a folder for files that later notebooks read.
+- `nb01_summary.ipynb` is in every module. Its first cells make what the
+  project gives the module available under the same names everywhere:
+  `analysis`, `samples`, `populations`, `sexes`, `chromosomes`, `regions` and
+  `parameters` (`None` for what the module is not given). Fill in the
+  `metadata` cell for your module, and give the tables it reads, such as a
+  sample table, as inputs in `build()`. Copy the cells to other notebooks
+  that need them.
 - Notebooks named otherwise are not run: use them for trying things out.
 - Leave heavy computations to `scripts/`, and let the notebooks read tables
   and plot them.

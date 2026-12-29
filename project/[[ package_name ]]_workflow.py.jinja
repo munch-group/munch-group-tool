@@ -186,7 +186,7 @@ def build(gwf, config, *, prefix=DEFAULT_PREFIX, output_dir=DEFAULT_OUTPUT_DIR,
         targets["summary"].append(summary)
 
         targets["notebooks"] += m.notebooks(analysis, {
-            "nb01_example.ipynb": {"windows": gc.outputs["windows"],
+            "nb01_summary.ipynb": {"windows": gc.outputs["windows"],
                                    "summary": summary.outputs["summary"]},
         }, memory="2g", walltime="00:30:00")
 

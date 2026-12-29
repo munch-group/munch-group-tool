@@ -89,7 +89,7 @@ section turns them off). To change or extend them, copy them to the project:
 pixi run copy-notebooks [[ package_name ]] genome   # module and analysis
 ```
 
-The copies are the project's own: `notebooks/nb01_[[ package_name ]]_example.ipynb`
+The copies are the project's own: `notebooks/nb01_[[ package_name ]]_summary.ipynb`
 and so on, with the next free numbers. Edit and commit them like any other
 file. `gwf run` runs all of the project's `notebooks/nb01_*.ipynb`,
 `nb02_*.ipynb`, ... **in place**, in name order, in the project's own
@@ -98,7 +98,7 @@ What they read is in `analyses.yml`, which the copy command fills in:
 
 ```yaml
 notebooks:
-  nb01_[[ package_name ]]_example.ipynb: {like: [[ package_name ]]/genome/nb01_example}
+  nb01_[[ package_name ]]_summary.ipynb: {like: [[ package_name ]]/genome/nb01_summary}
   nb02_compare.ipynb:        # your own
     inputs:
       summary: "@[[ package_name ]]:summary/genome:summary"

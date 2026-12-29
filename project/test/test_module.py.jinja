@@ -108,9 +108,9 @@ def test_window_size_default_and_override(tmp_path):
 def test_standard_notebooks_run_per_analysis(tmp_path):
     gwf, targets = build(tmp_path)
     notebooks = targets["notebooks"]
-    assert [t.name for t in notebooks] == ["mod_notebooks_example_nb01_example",
-                                           "mod_notebooks_example_coarse_nb01_example"]
-    params = json.loads((tmp_path / "steps/mod/notebooks/example_coarse/nb01_example.json")
+    assert [t.name for t in notebooks] == ["mod_notebooks_example_nb01_summary",
+                                           "mod_notebooks_example_coarse_nb01_summary"]
+    params = json.loads((tmp_path / "steps/mod/notebooks/example_coarse/nb01_summary.json")
                         .read_text())
     assert params["inputs"]["windows"] == targets["gc"][1].outputs["windows"]
     assert params["config"]["window_size"] == 2500
@@ -455,12 +455,13 @@ def project(tmp_path):
 
 
 def test_project_notebooks_run_in_place_in_order(project, tmp_path):
-    entries = {"nb02_b.ipynb": {"inputs": {"s": "@mod:summary:summary"}},
+    entries = {"nb02_b.ipynb": {"inputs": {"s": "@mod:notebooks:notebook"}},
                "nb01_a.ipynb": {"inputs": {}}}
     targets = project(entries)
     first, second = targets["notebooks_nb01_a"], targets["notebooks_nb02_b"]
     assert second.inputs["earlier"] == [first.outputs["done"]]
-    assert len(second.inputs["files"]) == len(example_section()["analyses"])
+    standard = gm.find_notebooks(ROOT / "notebooks")
+    assert len(second.inputs["files"]) == len(example_section()["analyses"]) * len(standard)
     assert "--in-place" in first.spec and str(tmp_path) not in first.spec
     # the notebook changes when it runs, so gwf must not follow the file
     assert not any(p.endswith("nb01_a.ipynb") for p in

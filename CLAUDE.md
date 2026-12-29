@@ -96,6 +96,11 @@ Checked in the gwf source, December 2026:
 - A module's notebooks have a pixi.toml of their own: `m.stamp` hashes the
   module's pixi.lock, so in there a plotting package would rerun everything.
   notebooks/pixi.toml also tells a module's folder from a project's.
+- Every module has nb01_summary.ipynb, whose `metadata` cell gives what the
+  project provides standard names (samples, populations, sexes, chromosomes,
+  regions, parameters). The cell is the module's own, so the notebook is in
+  `_skip_if_exists`. The table of names is in its first cell: keep that the
+  same in all modules.
 
 ## Moving the existing modules onto the template
 

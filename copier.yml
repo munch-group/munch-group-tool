@@ -5,6 +5,11 @@ _min_copier_version: "9.4"
 _subdirectory: project
 _templates_suffix: .jinja
 
+# A module's own from the start: an update adds a notebook that is missing,
+# but does not change one that is there.
+_skip_if_exists:
+  - "notebooks/nb*.ipynb"
+
 # Square-bracket delimiters, because the project files use {{ }} themselves:
 # GitHub Actions expressions, Python f-strings in gwf specs and Quarto
 # shortcodes. Write template variables as [[ name ]] and blocks as [% ... %].
