@@ -99,8 +99,10 @@ Checked in the gwf source, December 2026:
 - Every module has nb01_summary.ipynb, whose `metadata` cell gives what the
   project provides standard names (samples, populations, sexes, chromosomes,
   regions, parameters). The cell is the module's own, so the notebook is in
-  `_skip_if_exists`. The table of names is in its first cell: keep that the
-  same in all modules.
+  `_skip_if_exists`. The table of names is in its first cell: keep that and
+  the `sample_table` cell the same in all modules (updates do not change them).
+- A project's `sample_table` reaches notebooks as `inputs["sample_table"]` and
+  `sample_columns`; the notebooks do the joining, `_gwfmodule.py` never reads it.
 
 ## Moving the existing modules onto the template
 
