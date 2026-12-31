@@ -61,6 +61,12 @@ grep -q "actions/deploy-pages" .github/workflows/quarto-publish.yml || { echo "d
 pixi run python -c "import yaml; m = yaml.safe_load(open('module.yml')); assert {'summary', 'tasks', 'status', 'inputs', 'outputs', 'settings', 'notes'} <= set(m), m"
 pixi run lint
 bash -n tools/git-commit.sh
+pixi run -e docs docs
+for f in index configuration outputs submodule reproducibility developing; do
+  [ -f "docs/_build/$f.html" ] || { echo "docs/$f was not rendered" >&2; exit 1; }
+done
+grep -q "<title>demo_module/gc</title>" docs/_build/index.html || { echo "the docs do not show the workflow's graph" >&2; exit 1; }
+test -z "$(git status --porcelain)" || { git status; echo "the docs made the module dirty" >&2; exit 1; }
 
 echo "== a module with smoke_in_ci: false"
 pixi exec --spec "$copier" copier copy --defaults --vcs-ref HEAD \
@@ -103,6 +109,9 @@ TOML
 pixi install
 git_ add -A && git_ commit -qm "Parent project"
 pixi run bash tools/smoke-run.sh   # without GWF_ALLOW_DIRTY
+pixi run python tools/gwf2dot.py > .gwf/workflow.dot
+grep -q 'subgraph "cluster_chained"' .gwf/workflow.dot && grep -q '"gc/summary" -> "chained/gc"' .gwf/workflow.dot \
+  || { cat .gwf/workflow.dot; echo "the graph does not show how the modules connect" >&2; exit 1; }
 test -z "$(git status --porcelain)" || { git status; echo "running made the parent dirty" >&2; exit 1; }
 
 echo "== a copy of the project elsewhere reruns nothing"

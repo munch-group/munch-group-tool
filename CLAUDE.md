@@ -50,7 +50,9 @@ template: `project/tools/release.sh`, `project/tools/release-check.sh`,
 the template from `.copier-answers.yml`)
 (munch-group-library's CI checks that its copies match this template's).
 munch-group-tool and munch-group-project also share `workflow.py`,
-`_gwfmodule.py`, `.gwfconf.json` and `project/tools/run_notebook.py`.
+`_gwfmodule.py`, `.gwfconf.json`, `project/tools/run_notebook.py` and
+`project/tools/gwf2dot.py`. Their sites, and the modules', are Quarto books with
+the same `custom.scss`.
 They work in all three kinds of repository: release.sh keeps the version in
 pyproject.toml when that has one (a library) and in pixi.toml otherwise,
 accepts release candidates written rcN or .rcN (libraries use .rcN), and
